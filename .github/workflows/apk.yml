@@ -139,19 +139,3 @@ jobs:
           rm -rf semua/bahan/paket semua/bahan/app-uji.apk && mkdir hasil && mv semua hasil/emulator
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan hasil-ci && git rm -rfq --cached . && git add -f hasil/emulator && git commit -qm "Hasil uji emulator" && git push -q -f origin hasil-ci
-
-  # Cabang bantu dibuang begitu isinya sudah ada di main.
-  rapikan:
-    name: Buang cabang bantu
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-        with: { fetch-depth: 0 }
-      - run: |
-          for c in hasil-ci ci-hasil ci-coba; do
-            if git show-ref -q --verify "refs/remotes/origin/$c"; then git push -q origin --delete "$c" && echo "dibuang: $c"; fi
-          done
-          # cabang kerja hanya dibuang kalau isinya sudah sama persis dengan main
-          if git show-ref -q --verify refs/remotes/origin/kerja && git diff --quiet HEAD origin/kerja; then git push -q origin --delete kerja && echo "dibuang: kerja"; fi

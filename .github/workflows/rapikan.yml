@@ -1,0 +1,26 @@
+name: Rapikan cabang
+
+# Cabang bantu dibuang begitu isinya sudah ada di main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rapikan:
+    name: Buang cabang bantu
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: |
+          if git show-ref -q --verify refs/remotes/origin/hasil-ci; then git push -q origin --delete hasil-ci && echo "dibuang: hasil-ci"; fi
+          # cabang kerja hanya dibuang kalau isinya sama persis dengan salah satu keadaan main
+          if git show-ref -q --verify refs/remotes/origin/kerja; then
+            if git log --format=%T HEAD | grep -qx "$(git rev-parse 'origin/kerja^{tree}')"; then git push -q origin --delete kerja && echo "dibuang: kerja"; else echo "cabang kerja masih punya isi yang belum ada di main"; fi
+          fi
