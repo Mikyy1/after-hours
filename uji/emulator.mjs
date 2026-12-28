@@ -13,10 +13,12 @@ const BAWAAN = ['com.google.android.gms', 'com.google.android.googlequicksearchb
 export const buangDialog = () => { for (const [, x] of coba(() => sh('dumpsys window windows | grep -E "Not Responding: "')).matchAll(/Not Responding: ([\w.]+)/g)) if (!x.startsWith('id.afterhours')) coba(() => sh('am force-stop ' + x)); };
 
 // Emulator kadang tidak mau mati setelah semua uji lulus, dan langkahnya menunggu sampai batas waktu. Penjaga ini jalan terpisah:
-// menunggu uji selesai, memberi 45 detik untuk mati dengan rapi, lalu mematikannya. Hanya di mesin GitHub.
+// menunggu semua skrip uji selesai (satu emulator bisa dipakai beberapa skrip berturut-turut), memberi 45 detik untuk mati dengan rapi, lalu mematikannya.
+// Hanya di mesin GitHub. Kurung di [n]ode supaya perintah ini tidak menemukan dirinya sendiri.
 const jagaPenutupan = () => {
   if (!process.env.GITHUB_ACTIONS) return;
-  spawn('sh', ['-c', `while kill -0 ${process.pid} 2>/dev/null; do sleep 2; done; sleep 45; pkill -9 -f qemu-system-x86_64; pkill -9 crashpad_handler`], { detached: true, stdio: 'ignore' }).unref();
+  const jalan = 'pgrep -f "[n]ode uji/uji-" >/dev/null';
+  spawn('sh', ['-c', `while ${jalan}; do sleep 2; done; sleep 45; ${jalan} || { pkill -9 -f qemu-system-x86_64; pkill -9 crashpad_handler; }`], { detached: true, stdio: 'ignore' }).unref();
 };
 
 export async function siapkanEmulator() {
