@@ -1,5 +1,5 @@
 // Perintah adb, dan persiapan emulator yang baru menyala supaya hasil ujinya tidak tergantung kesibukan sistemnya.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { tidur } from './peramban.mjs';
 
 // Tanpa batas waktu, satu perintah adb yang macet menahan seluruh uji sampai batas waktu GitHub (satu jam).
@@ -12,7 +12,15 @@ const BAWAAN = ['com.google.android.gms', 'com.google.android.googlequicksearchb
 /** Dialog "tidak merespons" milik aplikasi bawaan menutupi layar dan menelan sentuhan. */
 export const buangDialog = () => { for (const [, x] of coba(() => sh('dumpsys window windows | grep -E "Not Responding: "')).matchAll(/Not Responding: ([\w.]+)/g)) if (!x.startsWith('id.afterhours')) coba(() => sh('am force-stop ' + x)); };
 
+// Emulator kadang tidak mau mati setelah semua uji lulus, dan langkahnya menunggu sampai batas waktu. Penjaga ini jalan terpisah:
+// menunggu uji selesai, memberi 45 detik untuk mati dengan rapi, lalu mematikannya. Hanya di mesin GitHub.
+const jagaPenutupan = () => {
+  if (!process.env.GITHUB_ACTIONS) return;
+  spawn('sh', ['-c', `while kill -0 ${process.pid} 2>/dev/null; do sleep 2; done; sleep 45; pkill -9 -f qemu-system-x86_64; pkill -9 crashpad_handler`], { detached: true, stdio: 'ignore' }).unref();
+};
+
 export async function siapkanEmulator() {
+  jagaPenutupan();
   // Tanpa kartu grafis semuanya lambat, jadi dialog "tidak merespons" disembunyikan sejak awal.
   coba(() => sh('settings put global hide_error_dialogs 1'));
   for (let i = 0; i < 60 && !/RUNNING_UNLOCKED/.test(coba(() => sh('dumpsys user | grep State:'))); i++) await tidur(2000);
