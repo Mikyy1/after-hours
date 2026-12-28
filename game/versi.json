@@ -1,13 +1,11 @@
 {
-  "versi": "1.0.3",
+  "versi": "1.0.4",
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Layar 120 Hz: pilih 120 di Pengaturan, Grafis. Dipakai selama HP sanggup; kalau tidak, game turun sendiri ke 60 yang rata",
-    "HP yang belum sanggup 60 FPS bisa berjalan di 40 FPS yang rata kalau layarnya mendukung 120 Hz",
-    "Perbaikan patah-patah: game melihat antrean GPU dan menyesuaikan diri sebelum ada frame yang telat, bukan sesudahnya",
-    "Yang dikurangi lebih dulu adalah efek yang hampir tidak kelihatan, baru ketajaman gambar",
-    "Menggeser stik tidak lagi membuat HP mengecat ulang tombol dan tulisan di setiap frame",
-    "Ukur per bagian lebih teliti, dan Rekam performa menampilkan hasil tiap tingkat kualitas"
+    "Berantem lawan geng Reno sekarang benar-benar bisa: pukul, tendang, hindar, dan tangkis semuanya jalan. Sebelumnya tiap gerakan langsung dibatalkan sebelum sempat mengenai lawan",
+    "Tangkis tidak lepas lagi saat jari diangkat dari stik",
+    "Tampilan saat berantem lebih bersih: peta dan tombol yang tidak dipakai disembunyikan",
+    "Gambar lebih ringan: bangunan digambar dari yang terdekat, jadi yang tertutup dinding tidak ikut dihitung. Tampilannya tidak berubah"
   ]
 }

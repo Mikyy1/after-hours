@@ -141,6 +141,28 @@ try {
     hasil(r.bimo && r.sekolah === r.dari && r.kurang.length <= 2 && (mode === 'bebas' || r.tahan), `pagi biasa di ${mode === 'bebas' ? 'Free' : 'Story'} Mode: semua orang datang`, `jam ${Math.floor(r.jam / 60)}.${String(Math.floor(r.jam % 60)).padStart(2, '0')}, warga sekolah ${r.sekolah} dari ${r.dari}, Bimo ${r.bimo ? 'ada' : 'TIDAK ADA'}${r.sibuk ? ', masih ada adegan atau jendela terbuka' : ''}${r.kurang.length ? ', belum datang: ' + r.kurang.slice(0, 6).join(', ') : ''}`);
   }
 
+  // Berantem sungguhan di Story Mode: tombolnya disentuh, pukulannya harus kena, lawannya bisa dikalahkan, dan cerita lanjut.
+  // Dulu tiap pukulan dibatalkan di frame yang sama, dan tidak ketahuan karena uji cerita menganggap duelnya selalu menang.
+  {
+    const s = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simpanan-lama.json'))).findLast(s => s.mode === 'cerita' && s.kunci['jamkosong.save']), isi = s.kunci['jamkosong.save'];
+    await buka({ 'jamkosong.save': { ...(typeof isi === 'string' ? JSON.parse(isi) : isi), day: 1, min: 606, cuaca: 'cerah', side: {}, baju: 'seragam', ep: 0, beat: 15, bid: 'reno', bd: 0, eps: {}, pos: [90, 0, 13, 1] }, 'jamkosong.mode': 'cerita', 'jamkosong.intro': '1' }, n += 1000);
+    await siap(); await depan();
+    await p.nilai(() => document.querySelector('#m-lanjut').click());
+    await p.sampai(() => G.playing && !G.lock, 60, 'permainan mulai');
+    await p.nilai(() => { G.draw = () => {}; G.noSave = 1; if (G.quests.beat?.id !== 'reno') throw Error('misi yang terbuka ' + G.quests.beat?.id); const a = G.byId.reno.a; G.warp(a.x - 1, 0, a.z + .3, 1.4); G.talk(G.byId.reno); });
+    const lewati = (cukup, dtk) => p.nilai(async (f, dtk) => { const ok = (0, eval)('(' + f + ')'), t = performance.now(); while (!ok() && performance.now() - t < dtk * 1e3) { const c = document.querySelector('#ch:not([hidden]) button'); if (c) c.click(); else if (!document.querySelector('#dlg').hidden) document.querySelector('#dlg').click(); await new Promise(r => setTimeout(r, 60)); } return ok(); }, cukup.toString(), dtk);
+    const mulai = await lewati(() => !!G.fight, 60);
+    const T = await p.nilai(() => ['#fp', '#fk'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
+    let tekan = 0, darah = null;
+    for (; mulai && tekan < 400; tekan++) {
+      const [x, y] = T[tekan % 5 === 4 ? 1 : 0];
+      await p.kirim('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await p.kirim('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await tidur(70);
+      const d = await p.nilai(() => G.fight && !G.fight.over ? G.fight.foes.map(f => Math.round(f.hp)) : null); if (!d) break; darah = d;
+    }
+    const lanjut = await lewati(() => G.quests.beat?.id === 'log' && !G.lock && !G.fight, 60), r = await p.nilai(() => ({ menang: !!G.S.flags.menangReno, misi: G.quests.beat?.id, hud: document.querySelector('#hud').className, tombol: document.querySelector('#fight').hidden && !document.querySelector('#walk').hidden }));
+    hasil(mulai && r.menang && lanjut && r.tombol && !/duel|off/.test(r.hud), 'berantem lawan geng Reno: pukulan kena, menang, cerita lanjut', mulai ? `${tekan} kali tekan, darah lawan terakhir ${darah?.join(' dan ')}, ${r.menang ? 'menang' : 'KALAH'}, misi berikutnya ${r.misi}` : 'duelnya tidak pernah mulai');
+  }
+
   // Beban gambar: titik yang disediakan GPU harus pas dengan yang dipakai (GPU Mali lama menyiapkan seluruh rentang indeks tiap gambar),
   // semua tingkat kualitas adaptif harus bisa digambar, dan alat ukur per bagian harus selesai.
   {
