@@ -2,7 +2,8 @@
 import { execFileSync } from 'node:child_process';
 import { tidur } from './peramban.mjs';
 
-export const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
+// Tanpa batas waktu, satu perintah adb yang macet menahan seluruh uji sampai batas waktu GitHub (satu jam).
+export const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 180000, killSignal: 'SIGKILL' });
 export const sh = c => adb('shell', c).trim();
 export const coba = f => { try { return f(); } catch { return ''; } };
 

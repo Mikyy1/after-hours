@@ -112,6 +112,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet "$ANDROID_HOME/ndk" # ruang untuk emulator
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 20 # biasanya selesai dalam 3 menit
         with:
           api-level: 34
           target: google_apis
