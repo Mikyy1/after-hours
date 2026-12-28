@@ -25,6 +25,7 @@ Kesimpulan ini berasal dari hitungan dan dokumentasi Arm. Bukti akhirnya adalah 
 | 1.0.2 | Rincian yang di layar lebih tipis dari ambang piksel dilewati | `core.js`, `gfx.js` | segitiga -20 sampai -25%, paling banyak 0,12% piksel berubah |
 | 1.0.2 | Data per titik dipadatkan, kedalaman layar tidak ditulis ke memori kalau tidak dibaca | `gfx.js` | lalu lintas memori GPU berkurang, gambar sama |
 | 1.0.2 | Kualitas adaptif 8 tingkat, tanpa butuh pengukur waktu GPU | `laju.js` | resolusi bisa turun sampai 40%, HUD tetap tajam |
+| 1.0.2 | Mesh bayangan orang yang bentuknya sama dipakai bersama | `chars.js` | dulu tiap pengunjung toko membuat mesh baru yang tidak pernah dilepas (361 dalam 6 hari game), sekarang berhenti bertambah setelah semua bentuk pernah muncul |
 | 1.0.2 | Permainan dihitung terpisah dari jumlah gambar | `main.js`, `laju.js` | jalannya game tidak melambat sampai sekitar 5 FPS |
 
 Sebelum dan sesudah, kondisi sama (Low, 1200x540, jam 15.31, 11 titik di lima tempat dari rekaman HOT 60i, mesin gambar perangkat lunak di komputer):
@@ -55,6 +56,15 @@ Keduanya ada di **Pengaturan > Grafis**, hasilnya bisa disalin.
 
 - **Rekam performa**: main biasa 60 detik. FPS, jarak frame, tunda sentuh, tingkat adaptif yang terpakai, isi gambar, suhu, dan memori.
 - **Ukur per bagian**: berdiri di tempat yang berat, sekitar 20 detik. Bagian dunia dimatikan satu per satu, jadi terlihat harga masing-masing di HP itu, termasuk pembanding susunan titik versi 1.0.0.
+
+## Sudah diukur dan tidak diubah
+
+Diukur di komputer uji, bukan di HP. Hasilnya terlalu kecil untuk jadi penyebab patah-patah, jadi kodenya dibiarkan.
+
+- Shader yang disusun setelah layar muat hilang: 0.
+- Tekstur wajah yang menyusul: habis dalam 15 detik.
+- Mesh orang baru: 0,2 ms per kiriman.
+- Memori JS: 159 KB per frame setelah panas, total tetap sekitar 20 MB selama 10 hari game.
 
 ## Aturan supaya tidak terulang
 
