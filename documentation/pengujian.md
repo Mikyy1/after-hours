@@ -33,7 +33,7 @@ Hal yang perlu diketahui saat membaca hasilnya:
 - WebView di emulator versi 113, lebih tua daripada yang ada di HP sekarang. Jadi fitur yang dipakai game juga tersedia di WebView yang lebih baru.
 - Layanan Google Play di emulator dimatikan selama uji. Pada menit pertama ia memulai ulang dirinya, dan Android ikut mematikan aplikasi yang sedang memakai salah satu layanannya.
 
-Terakhir lulus semua: versi 1.0.1, 28 Desember 2026 (bagian A sampai M, 33 uji mesin pembaruan, dan paket game di Chrome). Untuk versi sesudahnya, lihat hasil **Siapkan rilis** di tab Actions.
+Terakhir lulus semua: versi 1.0.2, 29 Desember 2026 (bagian A sampai N, uji mesin pembaruan, dan paket game di Chrome).
 
 ## Yang hanya bisa diuji di HP
 
