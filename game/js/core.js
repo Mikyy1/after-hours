@@ -164,6 +164,15 @@ export class Builder{
     for(const c of this.chunks.values()){I.set(c.idx,k);out.push({k:c.k,cat:c.cat,bb:c.bb,off:k*4,n:c.idx.length});k+=c.idx.length;c.idx=null}
     return{n:this.n,lm:this.lm,pos:this.pos,nrm:this.nrm,col:this.col,uv:this.uv,bake:this.bake,idx:I,chunks:out}}
 }
+// Susun ulang titik menurut urutan pemakaiannya di daftar segitiga, supaya titik milik satu potongan berdampingan di memori.
+// GPU Mali keluarga Bifrost (misalnya G52) menyediakan memori untuk SEMUA titik di antara indeks terkecil dan terbesar sebuah gambar, terpakai atau tidak.
+// Titik yang tersebar membuatnya menyiapkan belasan juta titik kosong per frame. Bentuk, warna, dan cahayanya tidak berubah sedikit pun.
+export function rapatkan(m){const I=m.idx,N=m.n,P=new Int32Array(N).fill(-1);let k=0;for(let i=0;i<I.length;i++){const v=I[i];let q=P[v];if(q<0)q=P[v]=k++;I[i]=q}
+  const U=new Uint32Array(k);for(let v=0;v<N;v++)if(P[v]>=0)U[P[v]]=v;
+  // posisi 3 angka per titik; atribut lain pas 4 bita per titik, jadi dipindah sekaligus sebagai satu bilangan
+  const p=m.pos,b=new Float32Array(k*3);for(let i=0,o=0;i<k;i++){const s=U[i]*3;b[o++]=p[s];b[o++]=p[s+1];b[o++]=p[s+2]}m.pos=b;
+  for(const n of['nrm','col','uv','bake','lm']){const a=m[n];if(!a)continue;const s=new Uint32Array(a.buffer,a.byteOffset,N),d=new Uint32Array(k);for(let i=0;i<k;i++)d[i]=s[U[i]];m[n]=new a.constructor(d.buffer)}
+  m.n=k;return m}
 // warna khas otomatis memakai bahan yang cocok (diisi kit.js)
 export const AUTO=new Map();
 const icoC={};

@@ -1,10 +1,11 @@
 {
-  "versi": "1.0.0",
+  "versi": "1.0.1",
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Rilis pertama AFTER HOURS untuk Android",
-    "Story Mode dan Free Mode bisa dimainkan tanpa internet",
-    "Simpanan dari versi Claude bisa dipindahkan ke HP"
+    "Misi yang mencari orang tidak macet lagi: Bimo, murid, guru, penjual, dan tetangga datang sesuai jadwalnya walau waktu tidak dilompati",
+    "Orang sekolah sekarang datang dan pulang lewat trotoar, tidak muncul atau hilang di tempat",
+    "Kartu misi memberi tahu kalau jam sengaja berhenti menunggu kamu",
+    "Langkah pertama perbaikan FPS: susunan data dunia dirapikan untuk GPU Mali lama. Sisanya menyusul"
   ]
 }

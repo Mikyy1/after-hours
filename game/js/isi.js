@@ -2,7 +2,7 @@
 // Dunia (world.js) memanggil pasangToko(): cangkang ruangan (lantai, dinding, plafon, lampu) dan bentuk kasar perabot masuk mesh dunia,
 // sedangkan perabot rincinya hanya didaftarkan (tabrakan, titik pakai, kursi, posisi pegawai). Geometri rincinya dibuat bangunIsi() di pekerja
 // saat pemain mendekat, lalu dibuang lagi saat pemain menjauh (lihat aliran.js).
-import {C,Kit} from './kit.js';import {L,hex,PI,TAU,rng,clamp} from './core.js';import * as P from './perabot.js';
+import {C,Kit} from './kit.js';import {L,hex,PI,TAU,rng,clamp,rapatkan} from './core.js';import * as P from './perabot.js';
 const {at,WN}=P,N={nc:1,no:1,tess:0},N1={nc:1,no:1},W=PI/2,S=PI,{white,steel,dark,black,wood,woodD,woodL}=C;
 export const HT=2.555; // tinggi plafon toko di dalam ruko
 const krem=hex(0xF3EAD6),abu=hex(0xD9DAD6);
@@ -208,7 +208,7 @@ export function pasangToko(K,t){const B=K.B,k0=K.ctx,r0=K.r,c0=B.cat;Object.assi
 // ---------- dipanggil pekerja: geometri rinci satu toko, lengkap dengan cahayanya ----------
 export function bangunIsi(t,peta,utuh){const K=new Kit(),B=K.B;K.toko=[];B.atlas.map=peta;B.nolm=1;B.record();B.r=rng(t.seed+5);K.grp[t.gn]=t.g;K.ng=t.g+1;const u={...t,sp:{},kursi:[],acts:[],rak:[]},T=TPL[t.tpl];K.ctx=t.nama;let m=null;
   B.at(t.T[2],t.T[3],t.T[4],Math.atan2(t.T[1],t.T[0]),()=>{if(T.lantai&&!t.cangkang){B.diam=utuh?0:1;B.cat='s';cangkang(K,u);B.diam=0}else{B.diam=1;K.lamps.push(...(t.lampu||[]));for(const s of[[-t.hw-.2,-.1,-t.D,-t.hw,3.4,0],[t.hw,-.1,-t.D,t.hw+.2,3.4,0],[-t.hw,-.1,-t.D-.2,t.hw,3.4,-t.D],[-t.hw,(t.H||3)+.0,-t.D,t.hw,(t.H||3)+.2,0]])K.solid(...s);B.diam=0}
-    B.cat='f';K.r=rng(t.seed);T.isi(K,u)});m=B.finish();cahayai(m,B,K,t);return{n:m.n,pos:m.pos.slice(0,m.n*3),nrm:m.nrm.slice(0,m.n*4),col:m.col.slice(0,m.n*4),uv:m.uv.slice(0,m.n*2),bake:m.bake.slice(0,m.n*4),idx:m.idx,mir:B.mir||[],chunks:m.chunks}}
+    B.cat='f';K.r=rng(t.seed);T.isi(K,u)});m=B.finish();cahayai(m,B,K,t);m.lm=null;rapatkan(m);return{n:m.n,pos:m.pos,nrm:m.nrm,col:m.col,uv:m.uv,bake:m.bake,idx:m.idx,mir:B.mir||[],chunks:m.chunks}}
 // Cahaya satu toko: rumus dan bobotnya sama dengan tools/bake.c. Cahaya langit dan pantulan disimpan di kisi 3D enam arah (murah dan halus),
 // cahaya lampu langsung dihitung per titik dengan satu sinar bayangan per lampu.
 function cahayai(m,B,K,t){const O=B.occ,nb=O.length,bx=new Float32Array(nb*6);for(let i=0;i<nb;i++)bx.set(O[i],i*6);const LP=K.lamps,{hw,D}=t,H=t.H||HT,T=t.T,inv=(x,z)=>{const a=x-T[2],b=z-T[4];return[a*T[0]-b*T[1],a*T[1]+b*T[0]]};
