@@ -1,13 +1,11 @@
 {
-  "versi": "1.0.2",
+  "versi": "1.0.3",
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Lebih ringan untuk HP entry-level: yang tertutup tembok tidak lagi digambar, dan rincian jauh yang lebih tipis dari setengah piksel dilewati. Tampilannya tetap sama",
-    "Kualitas adaptif baru dengan 8 tingkat: gambar 3D menyesuaikan kemampuan HP pelan-pelan, tulisan dan tombol selalu tajam",
-    "Jalannya game tidak lagi melambat saat FPS rendah",
-    "Memori grafis tidak lagi menumpuk saat bermain lama",
-    "Tombol Salin di hasil rekaman performa selalu terlihat",
-    "Alat baru, Ukur per bagian (Pengaturan, Grafis), untuk mencari bagian yang paling berat di HP kamu"
+    "Perbaikan patah-patah: game sekarang melihat antrean GPU dan menyesuaikan diri sebelum ada frame yang telat, bukan sesudahnya",
+    "Yang dikurangi lebih dulu adalah efek yang hampir tidak kelihatan. Ketajaman gambar baru turun kalau itu belum cukup, dan naik lagi sendiri saat HP sanggup",
+    "Menggeser stik tidak lagi membuat HP mengecat ulang tombol dan tulisan di setiap frame",
+    "Ukur per bagian lebih teliti dan ikut mengukur efek di Medium dan High. Rekam performa menampilkan hasil untuk tiap tingkat kualitas"
   ]
 }

@@ -14,21 +14,22 @@ class Rekam{
     this.sentuh=e=>{if(!this.masuk)this.masuk=e.timeStamp>0?e.timeStamp:performance.now()};for(const n of['pointerdown','pointermove'])addEventListener(n,this.sentuh,{capture:true,passive:true});
     const el=this.el=document.createElement('div');el.className='rkm';document.querySelector('#stage').append(el);navigator.getBattery?.().then(b=>this.bat=b,()=>{});navigator.userAgentData?.getHighEntropyValues?.(['model','platformVersion']).then(v=>this.ua=v,()=>{});/* aplikasi Android tahu suhu, memori, dan model HP yang tidak terbaca dari halaman web */if(diApp)tanya('perangkat').then(v=>this.hp0=v);this.tulis()}
   tulis(){const s=Math.max(0,Math.ceil((this.maks-this.t)/1e3));if(s!==this.s)this.el.textContent=`Merekam, ${this.s=s} detik lagi`}
-  frame(ms,cpu,gpu,lv){const G=this.G;if(!(ms>0)||ms>1500)return;this.t+=ms;this.ms.push(ms);this.cpu.push(cpu);if(gpu)this.gpu.push(gpu);this.tk.push([lv,ms]);{const s=G.gfx.stats,q=this.isi;q[0]++;q[1]+=s.tri;q[2]+=s.draw;q[3]+=G.gfx.lm?.length||0}if(this.masuk){const d=performance.now()-this.masuk;if(d>=0&&d<1500)this.tunda.push(d);this.masuk=0}if(G.ride||G.angkut?.di)this.naik+=ms;const r=G.usaha?.dalam?.nama||G.room?.name||'Luar ruangan';this.tempat.set(r,(this.tempat.get(r)||0)+ms);this.tulis();if(this.t>=this.maks)this.usai()}
+  frame(ms,cpu,gpu,lv,T=16.7){const G=this.G;if(!(ms>0)||ms>1500)return;this.t+=ms;this.ms.push(ms);this.cpu.push(cpu);if(gpu)this.gpu.push(gpu);{const q=this.tk[lv]??={ms:0,n:0,telat:0,g:0,gn:0};q.ms+=ms;q.n++;if(ms>T+G.laju.vp*.6)q.telat++;if(gpu){q.g+=gpu;q.gn++}this.jatah=T}{const s=G.gfx.stats,q=this.isi;q[0]++;q[1]+=s.tri;q[2]+=s.draw;q[3]+=G.gfx.lm?.length||0}if(this.masuk){const d=performance.now()-this.masuk;if(d>=0&&d<1500)this.tunda.push(d);this.masuk=0}if(G.ride||G.angkut?.di)this.naik+=ms;const r=G.usaha?.dalam?.nama||G.room?.name||'Luar ruangan';this.tempat.set(r,(this.tempat.get(r)||0)+ms);this.tulis();if(this.t>=this.maks)this.usai()}
   lepas(){for(const n of['pointerdown','pointermove'])removeEventListener(n,this.sentuh,{capture:true});this.el.remove();if(this.G.laju.rk===this)this.G.laju.rk=null}
   async usai(){this.lepas();if(diApp)this.hp1=await tanya('perangkat');this.G.hasilRekam=this.teks();this.G.tunjukRekam()}
   teks(){const G=this.G,x=G.gfx,gl=x.gl,L=G.laju,m=urut(this.ms),c=urut(this.cpu),g=urut(this.gpu),t=urut(this.tunda),S=G.S.set,mb=v=>Math.round(v/1048576),lebih=v=>this.ms.filter(q=>q>v).length,mem=performance.memory?.usedJSHeapSize||0,
-      lv=new Map(),nq=Math.max(1,this.isi[0]),T=[...this.tempat].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,v])=>`${n} ${Math.round(v/1e3)} dtk`).join(', ');
-    for(const[l,v]of this.tk)lv.set(l,(lv.get(l)||0)+v);
+      nq=Math.max(1,this.isi[0]),T=[...this.tempat].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,v])=>`${n} ${Math.round(v/1e3)} dtk`).join(', ');
+    const lv=this.tk.map((q,l)=>({l,...q})).filter(q=>q.n).sort((a,b)=>b.ms-a.ms);
     return[`AFTER HOURS, rekaman performa ${Math.round(this.t/1e3)} detik`,
       ...kepalaTeks(this),
       `Waktu muat ${ko((G.bootMs||0)/1e3)} dtk`,
-      `Grafis: ${S.mutu}, gambar ${x.W}x${x.H}, skala ${ko(x.dyn,2)}, batas ${S.cap||'auto'}, ${S.adap===0?'kualitas adaptif mati':`tingkat adaptif ${L.lv} dari 7 (selama merekam: ${[...lv].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([l,v])=>`${l} ${Math.round(v/1e3)} dtk`).join(', ')})`}, laju tiap ${L.n} penyegaran`,
+      `Grafis: ${S.mutu}, gambar ${x.W}x${x.H}, skala ${ko(x.dyn,2)}, batas ${S.cap||'auto'}, ${S.adap===0?'kualitas adaptif mati':`tingkat adaptif ${L.lv} dari 7`}, laju tiap ${L.n} penyegaran`,
+      ...(S.adap===0?[]:[`Per tingkat: ${lv.slice(0,5).map(q=>`${q.l} selama ${ko(q.ms/1e3,0)} dtk (${ko(q.n*1e3/q.ms)} FPS, ${q.telat} telat${q.gn?`, antrean ${ko(q.g/q.gn)} ms`:''})`).join('; ')}`]),
       `Isi gambar rata-rata: ${Math.round(this.isi[1]/nq/1e3)} ribu segitiga, ${Math.round(this.isi[2]/nq)} perintah gambar, ${Math.round(this.isi[3]/nq)} orang`,
       `FPS: rata-rata ${ko(1e3/rata(m))}, 1% terendah ${ko(1e3/di(m,.99))}, 0,1% terendah ${ko(1e3/di(m,.999))}`,
       `Jarak frame: tengah ${ko(di(m,.5))} ms, p95 ${ko(di(m,.95))}, p99 ${ko(di(m,.99))}, terlama ${ko(di(m,1))}`,
       `Tersendat: ${lebih(33.4)} frame di atas 33 ms, ${lebih(50)} di atas 50 ms, ${lebih(100)} di atas 100 ms, dari ${m.length} frame`,
-      `CPU per frame: rata-rata ${ko(rata(c))} ms, p95 ${ko(di(c,.95))}${g.length?`. GPU${L.gpu?'':' (perkiraan)'}: rata-rata ${ko(rata(g))} ms, p95 ${ko(di(g,.95))}`:'. GPU: tidak terbaca'}`,
+      `CPU per frame: rata-rata ${ko(rata(c))} ms, p95 ${ko(di(c,.95))}${g.length?`. ${L.gpu?'GPU':'Antrean GPU'}: rata-rata ${ko(rata(g))} ms, p95 ${ko(di(g,.95))}, jatah ${ko(this.jatah||0)}`:'. GPU: tidak terbaca'}`,
       `Sentuhan sampai gambar dikirim: ${t.length?`rata-rata ${ko(rata(t))} ms, p95 ${ko(di(t,.95))}, dari ${t.length} sentuhan`:'tidak ada sentuhan selama merekam'}`,
       `Memori JS: ${mem?`${mb(this.mem)} MB di awal, ${mb(mem)} MB di akhir`:'browser tidak memberi angkanya'}`,
       `Tempat: ${T||'-'}${this.naik>1e3?`. Naik kendaraan ${Math.round(this.naik/1e3)} dtk`:''}. Cuaca ${G.cuaca?.w.hujan>.2?'hujan':'kering'}, jam ${String(Math.floor(G.S.min/60)).padStart(2,'0')}.${String(Math.floor(G.S.min%60)).padStart(2,'0')}`].join('\n')}

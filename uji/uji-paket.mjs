@@ -159,7 +159,15 @@ try {
     hasil(r.gambar > 5 && r.sedia <= r.pakai * 1.05, 'titik yang disediakan GPU pas dengan yang dipakai', `${(r.sedia / 1e6).toFixed(2)} juta disediakan, ${(r.pakai / 1e6).toFixed(2)} juta dipakai`);
     const rusak = r.T.filter(t => t.galat || t.terang < 100), turun = r.T.every((t, i) => !i || t.w <= r.T[i - 1].w && t.tri <= r.T[i - 1].tri * 1.02);
     hasil(!rusak.length && turun, 'delapan tingkat kualitas adaptif', rusak.length ? JSON.stringify(rusak) : r.T.map(t => `${t.w}x${t.h}`).join(', ') + `; segitiga ${r.T[0].tri} sampai ${r.T[7].tri}`);
-    const u = await p.nilai(async () => { G.noSave = 1; const t0 = performance.now(); await G.ukurBagian(); return { teks: G.hasilRekam, dtk: (performance.now() - t0) / 1e3, lock: G.lock }; });
+    // HUD yang jadi satu lapisan selebar layar membuat browser mengecat ulang seluruhnya tiap stik bergeser
+    let lapis = []; p.pada('LayerTree.layerTreeDidChange', e => { if (e.layers) lapis = e.layers; });
+    await p.kirim('LayerTree.enable'); await p.nilai(() => { document.querySelector('#joy i').style.transform = 'translate(9px,-6px)'; }); await tidur(2500);
+    const [lw, lh] = await p.nilai(() => { document.querySelector('#joy i').style.transform = ''; return [innerWidth, innerHeight]; });
+    const lebar = lapis.filter(l => l.drawsContent && l.width * l.height > lw * lh * .6).length, kecil = lapis.filter(l => l.drawsContent && l.width * l.height < lw * lh * .35).length; await p.kirim('LayerTree.disable');
+    hasil(lebar <= 2 && kecil >= 8, 'HUD terbagi jadi lapisan kecil', `${kecil} lapisan kecil, ${lebar} selebar layar (halaman dan gambar 3D)`);
+    await p.nilai(() => { G.noSave = 1; G.hasilRekam = null; window.__t0 = performance.now(); G.ukurBagian(); });
+    await p.sampai(() => /ukur per bagian/.test(G.hasilRekam || '') && !G.laju.beku, 420, 'ukur per bagian').catch(() => {});
+    const u = await p.nilai(() => ({ teks: G.hasilRekam || '', dtk: (performance.now() - __t0) / 1e3, lock: G.lock }));
     hasil(/Susunan titik lama/.test(u.teks) && !/Berhenti karena/.test(u.teks) && !u.lock, 'ukur per bagian selesai', `${u.dtk.toFixed(0)} dtk`);
   }
 } catch (e) { hasil(false, 'uji bermain', e.message); }

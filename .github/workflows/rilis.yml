@@ -84,6 +84,9 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon :alat:test :alat:installDist
 
+      - name: Uji penyesuai kualitas pada HP tiruan
+        run: node uji/uji-laju.mjs
+
       - name: Mainkan paket game di Chrome tanpa internet
         run: node uji/uji-paket.mjs
 

@@ -58,6 +58,9 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleRelease :app:assembleUji
 
+      - name: Uji penyesuai kualitas pada HP tiruan
+        run: node uji/uji-laju.mjs
+
       - name: Mainkan paket game di Chrome tanpa internet
         if: ${{ !contains(github.event.head_commit.message, '[tanpa chrome]') }}
         run: node uji/uji-paket.mjs

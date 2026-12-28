@@ -4,6 +4,8 @@
 
 **Mesin pembaruan** (`android/alat/src/test`, 33 uji, tiap kali kode berubah). Memakai GitHub tiruan di komputer, lengkap dengan pengalihan dan gangguan: update 1.0.0 ke 1.0.1, tidak ada update, sambungan putus lalu dilanjutkan, ZIP rusak, checksum salah, tanda tangan palsu, manifes rusak atau hilang, GitHub mati, tanpa internet, penyimpanan kurang, dibatalkan pemain, aktivasi gagal, rollback, dan simpanan sebelum serta sesudah semuanya.
 
+**Penyesuai kualitas** (`uji/uji-laju.mjs`, sebelum tiap rilis). Kualitas adaptif dijalankan pada belasan HP tiruan, termasuk yang meniru rekaman GT 20 Pro. Ini menjaga perilakunya tidak mundur, bukan bukti kelancaran di HP asli.
+
 **Paket game** (`uji/uji-paket.mjs`, sebelum tiap rilis). Game dijalankan di Chrome dengan semua alamat internet diputus dan aturan keamanan yang sama seperti di aplikasi: semua berkas ada, tidak ada alamat luar, tembok dan cahaya benar-benar sampai ke mesin gambar, simpanan lama terbaca dengan nilai yang sama, Story Mode dan Free Mode bisa dimulai dan tersimpan, semua orang datang sesuai jadwal di pagi yang berjalan biasa, beban titik GPU wajar, delapan tingkat kualitas adaptif bisa digambar, dan alat ukur per bagian selesai.
 
 **Aplikasi Android** (`uji/uji-emulator.mjs`, tombol **Actions > APK > Run workflow**). APK dipasang di emulator Android 14, dibagi ke tiga mesin supaya selesai dalam sekitar dua puluh menit:

@@ -15,6 +15,27 @@ CPU hanya bekerja 11 dari 247 ms, jadi waktunya habis di luar kode game. Penyeba
 
 Kesimpulan ini berasal dari hitungan dan dokumentasi Arm. Bukti akhirnya adalah rekaman ulang di HOT 60i.
 
+## Kenapa GT 20 Pro patah-patah padahal rata-ratanya 57 FPS
+
+Rekaman 1.0.2 di High, 29 Desember 2026, layar 60 Hz:
+
+| | Hasil |
+| --- | --- |
+| FPS rata-rata | 57,5 |
+| Frame telat (di atas 33 ms) | 111 dari 3.448 |
+| Antrean GPU | rata-rata 40,9 ms, padahal jatah satu frame 16,7 ms |
+| Ukur per bagian, semua bagian | 14,7 ms |
+| Ketajaman separuh | 6,5 ms |
+| Tanpa bangunan dan jalan | 10,5 ms |
+| Jarak frame nyata, dengan HUD / tanpa HUD | 17,2 / 16,8 ms |
+
+Artinya:
+
+- Bebannya ada di kerja per piksel, terutama efek layar penuh, bukan di jumlah bangunan, orang, atau bayangan.
+- Ditambah kerja browser menggabungkan HUD, satu frame butuh sekitar 17,4 ms. Lebihnya hanya 0,7 ms, tetapi menumpuk di antrean dan setiap sekitar 25 frame ada satu yang telat. Model HP di komputer dengan beban 17,4 ms menghasilkan angka yang sama: 57,5 FPS dan antrean 41 ms.
+- Kualitas adaptif 1.0.2 baru turun kalau 16% frame telat, jadi keadaan ini dibiarkan.
+- Satu beban lagi tidak terlihat di alat ukur: selama stik digeser, browser mengecat ulang sekitar 3 petak selebar layar per frame, karena seluruh HUD satu lapisan.
+
 ## Yang diubah
 
 | Versi | Perubahan | Berkas | Dampak terukur |
@@ -26,6 +47,10 @@ Kesimpulan ini berasal dari hitungan dan dokumentasi Arm. Bukti akhirnya adalah 
 | 1.0.2 | Data per titik dipadatkan, kedalaman layar tidak ditulis ke memori kalau tidak dibaca | `gfx.js` | lalu lintas memori GPU berkurang, gambar sama |
 | 1.0.2 | Kualitas adaptif 8 tingkat, tanpa butuh pengukur waktu GPU | `laju.js` | resolusi bisa turun sampai 40%, HUD tetap tajam |
 | 1.0.2 | Mesh bayangan orang yang bentuknya sama dipakai bersama | `chars.js` | dulu tiap pengunjung toko membuat mesh baru yang tidak pernah dilepas (361 dalam 6 hari game), sekarang berhenti bertambah setelah semua bentuk pernah muncul |
+| 1.0.3 | Kualitas adaptif mengawasi panjang antrean GPU, naik lagi lewat percobaan singkat | `laju.js` | di model GT 20 Pro: 57,5 jadi 59,9 FPS, frame telat 4,4% jadi 0,2%; di 160 HP tiruan acak: 0,98% jadi 0,43% |
+| 1.0.3 | Di High, SSAO dibuang sebelum resolusi diturunkan | `laju.js`, `gfx.js` | peta kedalaman 4 sampel tidak lagi disalin; harga sebenarnya di HP menunggu Ukur per bagian yang baru |
+| 1.0.3 | HUD dibagi jadi lapisan kecil, kenop stik lapisan sendiri | `game.css` | petak yang dicat ulang saat menarik stik: 2,9 jadi 0,08 per frame |
+| 1.0.3 | Pembaruan pantulan disebar ke belasan frame | `gfx.js` | tidak ada lagi enam frame berat berturut-turut saat berlari |
 | 1.0.2 | Permainan dihitung terpisah dari jumlah gambar | `main.js`, `laju.js` | jalannya game tidak melambat sampai sekitar 5 FPS |
 
 Sebelum dan sesudah, kondisi sama (Low, 1200x540, jam 15.31, 11 titik di lima tempat dari rekaman HOT 60i, mesin gambar perangkat lunak di komputer):
