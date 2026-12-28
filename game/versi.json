@@ -3,9 +3,11 @@
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Perbaikan patah-patah: game sekarang melihat antrean GPU dan menyesuaikan diri sebelum ada frame yang telat, bukan sesudahnya",
-    "Yang dikurangi lebih dulu adalah efek yang hampir tidak kelihatan. Ketajaman gambar baru turun kalau itu belum cukup, dan naik lagi sendiri saat HP sanggup",
+    "Layar 120 Hz: pilih 120 di Pengaturan, Grafis. Dipakai selama HP sanggup; kalau tidak, game turun sendiri ke 60 yang rata",
+    "HP yang belum sanggup 60 FPS bisa berjalan di 40 FPS yang rata kalau layarnya mendukung 120 Hz",
+    "Perbaikan patah-patah: game melihat antrean GPU dan menyesuaikan diri sebelum ada frame yang telat, bukan sesudahnya",
+    "Yang dikurangi lebih dulu adalah efek yang hampir tidak kelihatan, baru ketajaman gambar",
     "Menggeser stik tidak lagi membuat HP mengecat ulang tombol dan tulisan di setiap frame",
-    "Ukur per bagian lebih teliti dan ikut mengukur efek di Medium dan High. Rekam performa menampilkan hasil untuk tiap tingkat kualitas"
+    "Ukur per bagian lebih teliti, dan Rekam performa menampilkan hasil tiap tingkat kualitas"
   ]
 }

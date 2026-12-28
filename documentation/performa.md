@@ -13,7 +13,17 @@ Rekaman dari dua HP, 28 Desember 2026, keduanya sambil teleponan:
 
 CPU hanya bekerja 11 dari 247 ms, jadi waktunya habis di luar kode game. Penyebab utama yang ditemukan: titik milik satu potongan dunia tersebar di seluruh memori. GPU Mali keluarga Bifrost, seperti G52, menyediakan memori untuk semua titik di antara indeks terkecil dan terbesar sebuah gambar, terpakai atau tidak. Akibatnya rata-rata 11,7 juta titik disiapkan per frame, padahal yang dipakai 0,38 juta. Keluarga Valhall, seperti G610, tidak begitu, dan itu cocok dengan selisih kedua HP.
 
-Kesimpulan ini berasal dari hitungan dan dokumentasi Arm. Bukti akhirnya adalah rekaman ulang di HOT 60i.
+Kesimpulan ini awalnya dari hitungan dan dokumentasi Arm. Pada 29 Desember 2026 terbukti di HP-nya, dengan versi 1.0.2 (Low):
+
+| Infinix HOT 60i | 1.0.0 | 1.0.2 |
+| --- | --- | --- |
+| FPS rata-rata | 4,5 | 30,2 |
+| 1% terendah | 2,9 | 30,2 |
+| Jarak frame p99 | 346,3 ms | 33,1 ms |
+| Sentuhan sampai gambar dikirim | 243 ms | 44,8 ms |
+| Satu gambar, susunan titik lama / baru | 301,7 ms | 22,3 ms |
+
+Baris terakhir diukur di tempat dan saat yang sama, dengan **Ukur per bagian**. Rekaman 1.0.2 diambil di sekolah, rekaman 1.0.0 di jalan, jadi dua baris FPS-nya bukan tempat yang persis sama.
 
 ## Kenapa GT 20 Pro patah-patah padahal rata-ratanya 57 FPS
 
@@ -48,6 +58,7 @@ Artinya:
 | 1.0.2 | Kualitas adaptif 8 tingkat, tanpa butuh pengukur waktu GPU | `laju.js` | resolusi bisa turun sampai 40%, HUD tetap tajam |
 | 1.0.2 | Mesh bayangan orang yang bentuknya sama dipakai bersama | `chars.js` | dulu tiap pengunjung toko membuat mesh baru yang tidak pernah dilepas (361 dalam 6 hari game), sekarang berhenti bertambah setelah semua bentuk pernah muncul |
 | 1.0.3 | Kualitas adaptif mengawasi panjang antrean GPU, naik lagi lewat percobaan singkat | `laju.js` | di model GT 20 Pro: 57,5 jadi 59,9 FPS, frame telat 4,4% jadi 0,2%; di 160 HP tiruan acak: 0,98% jadi 0,43% |
+| 1.0.3 | Layar 120 Hz bisa diminta: 120 FPS kalau HP sanggup, dan 40 FPS sebagai langkah di antara 60 dan 30 | `main.js`, `laju.js`, `menu.js` | di model HOT 60i: dari 30 jadi 40 FPS dengan resolusi penuh; belum diuji di HP |
 | 1.0.3 | Di High, SSAO dibuang sebelum resolusi diturunkan | `laju.js`, `gfx.js` | peta kedalaman 4 sampel tidak lagi disalin; harga sebenarnya di HP menunggu Ukur per bagian yang baru |
 | 1.0.3 | HUD dibagi jadi lapisan kecil, kenop stik lapisan sendiri | `game.css` | petak yang dicat ulang saat menarik stik: 2,9 jadi 0,08 per frame |
 | 1.0.3 | Pembaruan pantulan disebar ke belasan frame | `gfx.js` | tidak ada lagi enam frame berat berturut-turut saat berlari |
