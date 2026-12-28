@@ -47,7 +47,8 @@ const siapLog = async detik => {
   throw Error('tidak muncul: game siap');
 };
 // Resolusi gambar diturunkan selama uji: tanpa kartu grafis, satu gambar bisa lebih dari empat detik dan Android menganggap aplikasinya macet.
-const ringankan = () => p.nilai(() => { G.laju.resolusi = () => false; G.gfx.dyn = .35; });
+// beku: penjaga kelancaran tidak mengubah tingkatnya sendiri selama uji
+const ringankan = () => p.nilai(() => { G.laju.beku = 1; G.gfx.dyn = .35; });
 const judul = async () => { await p.sampai(() => { document.querySelector('#skip')?.click(); return !!document.querySelector('#title #m-baru'); }, 120, 'halaman depan'); await ringankan(); };
 const kerapatan = () => +sh('wm density').match(/(\d+)\s*$/)[1] / 160; // baris terakhir = kerapatan yang sedang dipakai
 const ketuk = async s => { const r = await p.nilai(s => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView?.({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, s); if (!r) throw Error('tidak ada ' + s); const k = kerapatan(); adb('shell', 'input', 'tap', Math.round(r[0] * k), Math.round(r[1] * k)); };
@@ -171,6 +172,19 @@ await bagian('C. simpanan ditulis ke berkas aplikasi', async () => {
   await p.nilai(async () => { const { newSave } = await import(new URL('js/game.js', location.href)); const c = newSave('Maya'); Object.assign(c, { beat: 4, uang: 43210, tokoh: 'maya', min: 500 }); localStorage.setItem('jamkosong.save', JSON.stringify(c)); }); await tidur(1200);
   const c = JSON.parse(berkas('saves/story/save.json'));
   hasil(c.nama === 'Maya' && c.beat === 4 && c.uang === 43210, 'Story Mode tersimpan di files/saves/story');
+});
+
+await bagian('N. ukur per bagian dan tombol Salin', async () => {
+  // alat yang dipakai pemain untuk mencari bagian terberat di HP-nya: harus selesai tanpa merusak WebGL, dan hasilnya bisa disalin lewat aplikasi
+  await p.nilai(() => { G.laju.beku = 0; G.hasilRekam = null; G.ukurBagian(); });
+  await p.sampai(() => /ukur per bagian/.test(G.hasilRekam || '') && !!document.querySelector('[data-salin]'), 600, 'hasil ukur per bagian');
+  const r = await p.nilai(() => ({ t: G.hasilRekam, hilang: G.gfx.gl.isContextLost(), pvs: !!G.gfx.pvs, uji: G.gfx.uji, dyn: G.gfx.dyn })); foto('21-ukur-per-bagian'); info(r.t.replace(/\n/g, ' | '));
+  hasil(/Semua bagian: [\d,]+ ms/.test(r.t) && /Susunan titik lama \(1\.0\.0\): [\d,]+ ms/.test(r.t) && /tingkat 7: [\d,]+ ms/.test(r.t) && !/Berhenti karena/.test(r.t), 'ukur per bagian selesai', `${r.t.split('\n').length} baris`);
+  hasil(!r.hilang && r.pvs && !r.uji, 'gambar kembali normal setelah diukur', JSON.stringify({ ...r, t: undefined }));
+  await ringankan(); await ketukSampai('[data-salin]', () => /Tersalin/.test(document.body.textContent), 'Salin hasil');
+  const v = await p.nilai(async () => { const { tanya } = await import(new URL('js/app.js', location.href)); return (await tanya('tempel', {}, 15000))?.v; });
+  hasil(v === r.t, 'hasilnya tersalin ke papan klip HP', `${v?.length} huruf`);
+  await p.nilai(() => { G.ui.close(); });
 });
 
 await bagian('D. pindah aplikasi, suara, dan tombol kembali', async () => {

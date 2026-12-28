@@ -33,7 +33,7 @@ jobs:
         run: |
           SEBAGIAN=$(printf '%s' "$PESAN" | sed -n 's/.*\[emulator \([A-Z,]*\)\].*/\1/p' | head -1)
           if [ -n "$SEBAGIAN" ]; then echo "daftar=[\"$SEBAGIAN\"]" >> "$GITHUB_OUTPUT"
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [[ "$PESAN" == *'[emulator]'* ]]; then echo 'daftar=["A,B,C,D,E,F","A,C,G,H,I","A,C,J,K,L,M"]' >> "$GITHUB_OUTPUT"; fi
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [[ "$PESAN" == *'[emulator]'* ]]; then echo 'daftar=["A,B,C,D,E,F","A,C,G,H,I","A,C,J,K,L,M,N"]' >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/setup-java@v5
         with:

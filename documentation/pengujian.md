@@ -23,6 +23,7 @@
 | K | Mesin WebView berhenti mendadak. |
 | L | Penyimpanan HP penuh. |
 | M | APK rilis: terbuka, tidak bisa di-debug, dan datanya tidak bisa dibaca dari luar. |
+| N | Ukur per bagian selesai tanpa merusak gambar, dan tombol Salin sampai ke papan klip HP. |
 
 Foto layar dan ringkasan tiap bagian ada di halaman run itu, bagian **Artifacts**.
 
