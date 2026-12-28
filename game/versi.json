@@ -1,11 +1,12 @@
 {
-  "versi": "1.0.1",
+  "versi": "1.0.2",
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Bimo, murid, guru, penjual, dan tetangga sekarang datang sesuai jadwalnya walau waktu tidak dilompati, jadi misi yang mencari orang tidak macet lagi",
-    "Orang sekolah datang dan pulang lewat trotoar, tidak muncul atau hilang di tempat",
-    "Kartu misi memberi tahu kalau jam sengaja berhenti menunggu kamu",
-    "Langkah pertama perbaikan FPS: susunan data dunia dirapikan untuk GPU Mali lama. Sisanya menyusul"
+    "Perbaikan FPS tahap dua: bangunan, orang, dan benda yang tertutup tembok tidak lagi digambar, dan rincian yang lebih tipis dari setengah piksel di kejauhan dilewati. Gambarnya tetap sama",
+    "Kualitas adaptif baru dengan 8 tingkat: gambar 3D menyesuaikan kemampuan HP pelan-pelan, tulisan dan tombol selalu tajam",
+    "Jalannya game tidak lagi melambat saat FPS rendah",
+    "Tombol Salin di hasil rekaman performa selalu terlihat",
+    "Ada alat baru, Ukur per bagian (Pengaturan, Grafis), untuk mencari bagian yang paling berat di HP kamu"
   ]
 }

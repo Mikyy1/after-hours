@@ -164,10 +164,22 @@ export class Builder{
     for(const c of this.chunks.values()){I.set(c.idx,k);out.push({k:c.k,cat:c.cat,bb:c.bb,off:k*4,n:c.idx.length});k+=c.idx.length;c.idx=null}
     return{n:this.n,lm:this.lm,pos:this.pos,nrm:this.nrm,col:this.col,uv:this.uv,bake:this.bake,idx:I,chunks:out}}
 }
+// Batas tebal bagian (meter). Tiap potongan menyimpan bagian yang tebal lebih dulu, jadi dari jauh cukup digambar awalnya saja:
+// bingkai jendela 4 cm di gedung sejauh 60 m tebalnya kurang dari setengah piksel.
+export const TEBAL=[.25,.12,.06,.03];
+const kelas=b=>b>=.25?0:b>=.12?1:b>=.06?2:b>=.03?3:4;
+// Urutkan bagian di dalam tiap potongan menurut kelas tebalnya; urutan di dalam satu kelas tidak berubah. c.r[k] = banyaknya indeks sampai kelas k.
+// Satu bagian (satu bidang, pipa, atau tutupnya) selalu dibuat dengan titik baru yang berurutan, jadi batasnya terbaca dari nomor titiknya.
+function urutTebal(m){const I=m.idx,P=m.pos;let mak=0;for(const c of m.chunks)mak=Math.max(mak,c.n);const T=new Uint32Array(mak),A=[],K=[];
+  for(const c of m.chunks){if('gad'.includes(c.cat)||c.cat==='g0')continue;const o=c.off/4,e=o+c.n;A.length=K.length=0;let lo=0,hi=-1;
+    const tutup=()=>{let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;for(let v=lo;v<=hi;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}const a=x1-x0,b=y1-y0,d=z1-z0;K.push(kelas(a+b+d-Math.max(a,b,d)-Math.min(a,b,d)))};
+    for(let i=o;i<e;i+=3){const a=I[i],b=I[i+1],d=I[i+2],n=a<b?a<d?a:d:b<d?b:d,x=a>b?a>d?a:d:b>d?b:d;if(n>hi){if(hi>=0)tutup();A.push(i);lo=n;hi=x}else{if(n<lo)lo=n;if(x>hi)hi=x}}if(hi<0)continue;tutup();A.push(e);
+    const r=[0,0,0,0,0];for(let k=0;k<K.length;k++)r[K[k]]+=A[k+1]-A[k];for(let k=1;k<5;k++)r[k]+=r[k-1];c.r=r;if(r[0]===c.n)continue;const q=[0,r[0],r[1],r[2],r[3]];
+    for(let k=0;k<K.length;k++){const g=K[k];for(let i=A[k];i<A[k+1];i++)T[q[g]++]=I[i]}I.set(T.subarray(0,c.n),o)}}
 // Susun ulang titik menurut urutan pemakaiannya di daftar segitiga, supaya titik milik satu potongan berdampingan di memori.
 // GPU Mali keluarga Bifrost (misalnya G52) menyediakan memori untuk SEMUA titik di antara indeks terkecil dan terbesar sebuah gambar, terpakai atau tidak.
 // Titik yang tersebar membuatnya menyiapkan belasan juta titik kosong per frame. Bentuk, warna, dan cahayanya tidak berubah sedikit pun.
-export function rapatkan(m){const I=m.idx,N=m.n,P=new Int32Array(N).fill(-1);let k=0;for(let i=0;i<I.length;i++){const v=I[i];let q=P[v];if(q<0)q=P[v]=k++;I[i]=q}
+export function rapatkan(m){for(const c of m.chunks){const o=c.off/4;let a=4e9,b=0;for(let i=o;i<o+c.n;i++){const v=m.idx[i];if(v<a)a=v;if(v>b)b=v}c.a0=a;c.a1=b}urutTebal(m);const I=m.idx,N=m.n,P=new Int32Array(N).fill(-1);let k=0;for(let i=0;i<I.length;i++){const v=I[i];let q=P[v];if(q<0)q=P[v]=k++;I[i]=q}
   const U=new Uint32Array(k);for(let v=0;v<N;v++)if(P[v]>=0)U[P[v]]=v;
   // posisi 3 angka per titik; atribut lain pas 4 bita per titik, jadi dipindah sekaligus sebagai satu bilangan
   const p=m.pos,b=new Float32Array(k*3);for(let i=0,o=0;i<k;i++){const s=U[i]*3;b[o++]=p[s];b[o++]=p[s+1];b[o++]=p[s+2]}m.pos=b;

@@ -4,7 +4,7 @@
 
 **Mesin pembaruan** (`android/alat/src/test`, 33 uji, tiap kali kode berubah). Memakai GitHub tiruan di komputer, lengkap dengan pengalihan dan gangguan: update 1.0.0 ke 1.0.1, tidak ada update, sambungan putus lalu dilanjutkan, ZIP rusak, checksum salah, tanda tangan palsu, manifes rusak atau hilang, GitHub mati, tanpa internet, penyimpanan kurang, dibatalkan pemain, aktivasi gagal, rollback, dan simpanan sebelum serta sesudah semuanya.
 
-**Paket game** (`uji/uji-paket.mjs`, sebelum tiap rilis). Game dijalankan di Chrome dengan semua alamat internet diputus dan aturan keamanan yang sama seperti di aplikasi: semua berkas ada, tidak ada alamat luar, tembok dan cahaya benar-benar sampai ke mesin gambar, simpanan lama terbaca dengan nilai yang sama, Story Mode dan Free Mode bisa dimulai dan tersimpan.
+**Paket game** (`uji/uji-paket.mjs`, sebelum tiap rilis). Game dijalankan di Chrome dengan semua alamat internet diputus dan aturan keamanan yang sama seperti di aplikasi: semua berkas ada, tidak ada alamat luar, tembok dan cahaya benar-benar sampai ke mesin gambar, simpanan lama terbaca dengan nilai yang sama, Story Mode dan Free Mode bisa dimulai dan tersimpan, semua orang datang sesuai jadwal di pagi yang berjalan biasa, beban titik GPU wajar, delapan tingkat kualitas adaptif bisa digambar, dan alat ukur per bagian selesai.
 
 **Aplikasi Android** (`uji/uji-emulator.mjs`, tombol **Actions > APK > Run workflow**). APK dipasang di emulator Android 14, dibagi ke tiga mesin supaya selesai dalam sekitar dua puluh menit:
 
@@ -32,11 +32,11 @@ Hal yang perlu diketahui saat membaca hasilnya:
 - WebView di emulator versi 113, lebih tua daripada yang ada di HP sekarang. Jadi fitur yang dipakai game juga tersedia di WebView yang lebih baru.
 - Layanan Google Play di emulator dimatikan selama uji. Pada menit pertama ia memulai ulang dirinya, dan Android ikut mematikan aplikasi yang sedang memakai salah satu layanannya.
 
-Terakhir lulus semua: versi 1.0.0, 28 Desember 2026 (bagian A sampai M, 33 uji mesin pembaruan, dan paket game di Chrome).
+Terakhir lulus semua: versi 1.0.1, 28 Desember 2026 (bagian A sampai M, 33 uji mesin pembaruan, dan paket game di Chrome). Untuk versi sesudahnya, lihat hasil **Siapkan rilis** di tab Actions.
 
 ## Yang hanya bisa diuji di HP
 
-Belum pernah dijalankan di HP sungguhan sampai daftar ini diisi. HP target: Infinix GT 20 Pro.
+HP target: Infinix GT 20 Pro. HP kedua: Infinix HOT 60i. Hasil rekaman performa keduanya ada di [performa.md](performa.md). Butir di bawah yang belum diberi keterangan berarti belum pernah dilaporkan.
 
 1. APK terpasang dan intro logonya halus, dengan suara.
 2. Layar penuh mendatar, tidak ada tombol yang tertutup lubang kamera (coba kedua arah).

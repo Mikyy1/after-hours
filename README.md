@@ -33,6 +33,7 @@ Penjelasan lebih lengkap, termasuk kapan APK baru memang dibutuhkan: [documentat
 - [Cara kerja pembaruan](documentation/update-system.md)
 - [Pesan antara game dan aplikasi](documentation/jembatan.md)
 - [Pengujian](documentation/pengujian.md): apa yang sudah diuji otomatis dan apa yang harus dicoba di HP.
+- [Performa](documentation/performa.md): penyebab FPS rendah di HOT 60i, apa yang diubah, dan cara mengukur di HP.
 
 ## Menjalankan di komputer
 

@@ -140,6 +140,28 @@ try {
     }, mode === 'bebas');
     hasil(r.bimo && r.sekolah === r.dari && r.kurang.length <= 2 && (mode === 'bebas' || r.tahan), `pagi biasa di ${mode === 'bebas' ? 'Free' : 'Story'} Mode: semua orang datang`, `jam ${Math.floor(r.jam / 60)}.${String(Math.floor(r.jam % 60)).padStart(2, '0')}, warga sekolah ${r.sekolah} dari ${r.dari}, Bimo ${r.bimo ? 'ada' : 'TIDAK ADA'}${r.sibuk ? ', masih ada adegan atau jendela terbuka' : ''}${r.kurang.length ? ', belum datang: ' + r.kurang.slice(0, 6).join(', ') : ''}`);
   }
+
+  // Beban gambar: titik yang disediakan GPU harus pas dengan yang dipakai (GPU Mali lama menyiapkan seluruh rentang indeks tiap gambar),
+  // semua tingkat kualitas adaptif harus bisa digambar, dan alat ukur per bagian harus selesai.
+  {
+    const r = await p.nilai(async () => {
+      delete G.draw; const x = G.gfx, gl = x.gl, idx = new Map(), hit = [0, 0, 0];
+      const hitung = (c, o, n) => { const b = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING); let I = idx.get(b); if (!I) { I = new Uint32Array(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER, gl.BUFFER_SIZE) / 4); gl.getBufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, I); idx.set(b, I); } const s = new Set(); let lo = 4e9, hi = 0; for (let i = o / 4; i < o / 4 + c; i++) { const v = I[i]; s.add(v); if (v < lo) lo = v; if (v > hi) hi = v; } hit[0] += (hi - lo + 1) * n; hit[1] += s.size * n; hit[2]++; };
+      G.lock = 0; G.warp(49, 0, 33, 1.57); for (let i = 0; i < 30; i++) { G.update(.05); G.draw(); }
+      const runs = x.runs; x.runs = function (L, st) { for (const c of L) if (c.q ?? c.n) hitung(c.q ?? c.n, c.off, 1); return runs.call(this, L, st); };
+      G.draw(); delete x.runs;
+      const L = G.laju, T = [], lv = L.lv, px = new Uint8Array(4 * 64);
+      while (gl.getError());
+      for (let l = 0; l < 8; l++) { L.pasang(l); G.update(.01); G.draw(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(x.cv.width >> 1, x.cv.height >> 1, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, px); const e = gl.getError(); T.push({ l, w: x.W, h: x.H, tri: Math.round(x.stats.tri), galat: e, terang: px.reduce((a, b, i) => a + (i % 4 < 3 ? b : 0), 0) }); }
+      L.pasang(lv);
+      return { sedia: hit[0], pakai: hit[1], gambar: hit[2], T };
+    });
+    hasil(r.gambar > 5 && r.sedia <= r.pakai * 1.05, 'titik yang disediakan GPU pas dengan yang dipakai', `${(r.sedia / 1e6).toFixed(2)} juta disediakan, ${(r.pakai / 1e6).toFixed(2)} juta dipakai`);
+    const rusak = r.T.filter(t => t.galat || t.terang < 100), turun = r.T.every((t, i) => !i || t.w <= r.T[i - 1].w && t.tri <= r.T[i - 1].tri * 1.02);
+    hasil(!rusak.length && turun, 'delapan tingkat kualitas adaptif', rusak.length ? JSON.stringify(rusak) : r.T.map(t => `${t.w}x${t.h}`).join(', ') + `; segitiga ${r.T[0].tri} sampai ${r.T[7].tri}`);
+    const u = await p.nilai(async () => { G.noSave = 1; const t0 = performance.now(); await G.ukurBagian(); return { teks: G.hasilRekam, dtk: (performance.now() - t0) / 1e3, lock: G.lock }; });
+    hasil(/Susunan titik lama/.test(u.teks) && !/Berhenti karena/.test(u.teks) && !u.lock, 'ukur per bagian selesai', `${u.dtk.toFixed(0)} dtk`);
+  }
 } catch (e) { hasil(false, 'uji bermain', e.message); }
 hasil(!salah.length, 'tidak ada kesalahan JavaScript atau CSP', [...new Set(salah)].slice(0, 4).join(' | '));
 hasil(!keluar.size, 'tidak ada permintaan ke internet', [...keluar].slice(0, 3).join(' '));
