@@ -120,25 +120,25 @@ try {
   // Pagi hari yang berjalan biasa, tanpa melompati waktu: semua orang datang sesuai jadwalnya dan misi yang mencari seseorang tidak buntu.
   // Dulu tokoh yang sedang tidak ada di dunia hanya dicek saat waktu dilompati, jadi sekolah kosong dan jam berhenti menunggu Bimo selamanya.
   for (const mode of ['cerita', 'bebas']) {
-    const s = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simpanan-lama.json'))).find(s => s.mode === mode);
-    await buka({ ...s.kunci, 'jamkosong.mode': mode, 'jamkosong.intro': '1' }, n += 1000);
+    // simpanannya dibuat tepat di malam sebelum misi "Temui Bimo", jadi tidak ada adegan lain yang ikut berjalan
+    const k = mode === 'bebas' ? 'jamkosong.bebas' : 'jamkosong.save', s = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simpanan-lama.json'))).findLast(s => s.mode === mode && s.kunci[k]), isi = s.kunci[k];
+    const simpan = { ...(typeof isi === 'string' ? JSON.parse(isi) : isi), day: 0, min: 1300, cuaca: 'cerah', side: {}, baju: 'seragam', ...(mode === 'cerita' ? { ep: 0, beat: 14, bid: 'bimo2', bd: 0, eps: {} } : {}) };
+    await buka({ [k]: simpan, 'jamkosong.mode': mode, 'jamkosong.intro': '1' }, n += 1000);
     await siap(); await depan();
     await p.nilai(() => document.querySelector('#m-lanjut').click());
     await p.sampai(() => G.playing && !G.lock, 60, 'permainan mulai');
     const r = await p.nilai(async bebas => {
       const S = G.S, Q = G.quests; G.draw = () => {}; G.noSave = 1;
-      Object.assign(S, { day: 0, min: 1300, cuaca: 'cerah', side: {}, baju: 'seragam' });
-      if (!bebas) { S.ep = 0; S.beat = Q.eps[0].beats.findIndex(b => b.id === 'bimo2'); S.bd = 0; }
-      for (const m of G.npcs) { m.over = undefined; m.key = ''; m.hold = 0; }
+      if (!bebas && Q.beat?.id !== 'bimo2') throw Error('misi yang terbuka ' + Q.beat?.id);
       await G.sleepNight();
       const langkah = async sampai => { for (let i = 0; i < 9000 && S.min < sampai && !G.held; i++) { S.need.lapar = S.need.haus = S.need.energi = 80; S.need.wc = 10; G.pf = 2; G.update(.05); if (i % 8 === 7) await new Promise(r => setTimeout(r, 0)); } };
       await langkah(430);
       // yang baru saja berangkat masih boleh di jalan
       for (let i = 0; i < 80; i++) G.update(.05);
       const L = G.npcs.filter(m => m.plan && m.role.r !== 'usaha' && m.over === undefined), sek = L.filter(m => ['murid', 'figuran', 'geng', 'guru', 'staf'].includes(m.role.r));
-      return { jam: S.min, tahan: !!G.held, sekolah: sek.filter(m => !m.hide).length, dari: sek.length, kurang: L.filter(m => { if (!m.hide) return false; const w = m.plan(); return w && !w.exit; }).map(m => m.name), bimo: !G.byId.bimo.hide };
+      return { jam: S.min, tahan: !!G.held, sibuk: G.busy, sekolah: sek.filter(m => !m.hide).length, dari: sek.length, kurang: L.filter(m => { if (!m.hide) return false; const w = m.plan(); return w && !w.exit; }).map(m => m.name), bimo: !G.byId.bimo.hide };
     }, mode === 'bebas');
-    hasil(r.bimo && r.sekolah === r.dari && r.kurang.length <= 2 && (mode === 'bebas' || r.tahan), `pagi biasa di ${mode === 'bebas' ? 'Free' : 'Story'} Mode: semua orang datang`, `jam ${Math.floor(r.jam / 60)}.${String(Math.floor(r.jam % 60)).padStart(2, '0')}, warga sekolah ${r.sekolah} dari ${r.dari}, Bimo ${r.bimo ? 'ada' : 'TIDAK ADA'}${r.kurang.length ? ', belum datang: ' + r.kurang.slice(0, 6).join(', ') : ''}`);
+    hasil(r.bimo && r.sekolah === r.dari && r.kurang.length <= 2 && (mode === 'bebas' || r.tahan), `pagi biasa di ${mode === 'bebas' ? 'Free' : 'Story'} Mode: semua orang datang`, `jam ${Math.floor(r.jam / 60)}.${String(Math.floor(r.jam % 60)).padStart(2, '0')}, warga sekolah ${r.sekolah} dari ${r.dari}, Bimo ${r.bimo ? 'ada' : 'TIDAK ADA'}${r.sibuk ? ', masih ada adegan atau jendela terbuka' : ''}${r.kurang.length ? ', belum datang: ' + r.kurang.slice(0, 6).join(', ') : ''}`);
   }
 } catch (e) { hasil(false, 'uji bermain', e.message); }
 hasil(!salah.length, 'tidak ada kesalahan JavaScript atau CSP', [...new Set(salah)].slice(0, 4).join(' | '));
