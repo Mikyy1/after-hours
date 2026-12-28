@@ -41,7 +41,7 @@ Selama Pages belum menyala, aplikasi tetap bisa memperbarui diri lewat jalur cad
 
 1. Tab **Actions > Siapkan rilis > Run workflow** (kalau belum jalan sendiri).
 2. Setelah hijau, buka **Releases**, periksa draf `v1.0.0`, tekan **Edit**, lalu **Publish release**.
-3. Workflow **Terbitkan manifes** jalan sendiri. Setelah hijau, halaman unduhannya ada di `https://mikyy1.github.io/after-hours/`.
+3. Workflow **Terbitkan manifes** lalu **Halaman dan manifes** jalan sendiri. Setelah keduanya hijau, halaman unduhannya ada di `https://mikyy1.github.io/after-hours/`.
 
 ## Pindah repo
 

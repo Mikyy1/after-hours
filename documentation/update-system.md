@@ -4,7 +4,7 @@
 flowchart LR
   G[game/] -->|Siapkan rilis| D[Draf rilis]
   D -->|Publish release| R[GitHub Releases<br>ZIP + daftar berkas]
-  R -->|Terbitkan manifes| P[GitHub Pages<br>latest.json]
+  R -->|Terbitkan manifes, lalu Halaman dan manifes| P[GitHub Pages<br>latest.json]
   P -->|1. tanya| A[Aplikasi]
   R -->|2. unduh yang berubah| A
   A -->|3. periksa, susun terpisah| V[versi baru menunggu]

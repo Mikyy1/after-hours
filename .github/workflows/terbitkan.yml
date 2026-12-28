@@ -1,6 +1,6 @@
 name: Terbitkan manifes
 
-# Jalan setelah pemilik menekan "Publish release". Inilah saat pemain mulai menerima pembaruan.
+# Jalan setelah pemilik menekan "Publish release": rilisnya diperiksa seperti pemain, manifesnya disimpan, lalu diteruskan ke GitHub Pages.
 on:
   release:
     types: [published]
@@ -12,8 +12,7 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
+  actions: write
 
 concurrency:
   group: terbitkan
@@ -67,24 +66,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest/latest.json
           git diff --cached --quiet || { git commit -qm "Manifes $TAG"; git push -q origin HEAD:main; }
-      - name: Susun situs GitHub Pages
+      # Menekan Publish berarti rilisnya untuk pemain, jadi tandanya selalu "Latest" walaupun centang pre-release ikut tertekan.
+      # Jalur cadangan aplikasi (releases/latest) bergantung pada tanda ini.
+      - name: Tandai sebagai rilis terbaru
+        run: gh release edit "$TAG" --prerelease=false --latest
+      # Pages hanya boleh dipasang dari cabang main, sedangkan workflow ini berjalan dari tag rilis.
+      - name: Teruskan ke GitHub Pages
         run: |
-          mkdir -p situs/manifest && cp -r public/. situs/ && rm -f situs/README.md && cp -r game/font situs/font && cp manifest/latest.json situs/manifest/
-          sed -i "s#{{REPO}}#$GITHUB_REPOSITORY#g; s#{{VERSI}}#${TAG#v}#g" situs/index.html
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: situs
-
-  pages:
-    name: GitHub Pages
-    needs: manifes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.pasang.outputs.page_url }}
-    steps:
-      # Kalau langkah ini gagal: Settings > Pages > Source: GitHub Actions, lalu Re-run failed jobs.
-      # Selama Pages belum menyala, aplikasi memakai manifes yang sama langsung dari rilis terbaru.
-      - id: pasang
-        uses: actions/deploy-pages@v4
+          gh workflow run halaman.yml --ref main
+          { echo "## Manifes $TAG tersimpan"; echo; echo "Langkah terakhir ada di workflow [Halaman dan manifes](https://github.com/$GITHUB_REPOSITORY/actions/workflows/halaman.yml)."; } >> "$GITHUB_STEP_SUMMARY"

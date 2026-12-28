@@ -25,7 +25,7 @@ Berlaku untuk semua yang ada di folder `game/`: JavaScript, episode, cerita, kar
 
 3. **Simpan ke `main`.** Workflow **Siapkan rilis** jalan sendiri begitu `versi.json` berubah. Isinya: uji mesin pembaruan, uji main di Chrome tanpa internet (termasuk simpanan lama), pengemasan, tanda tangan, APK baru untuk pemain baru, dan percobaan buka APK di emulator.
 4. **Setujui.** Di **Releases** ada draf `v1.0.1`. Periksa, tekan **Edit**, lalu **Publish release**. Tanpa langkah ini tidak ada yang sampai ke pemain.
-5. **Selesai.** Workflow **Terbitkan manifes** mengunduh rilisnya seperti pemain, mencocokkan tanda tangan dan sidik jarinya, lalu mengganti manifes. Aplikasi pemain melihatnya saat dibuka berikutnya, paling lambat sekitar sepuluh menit karena GitHub Pages menyimpan salinan sementara.
+5. **Selesai.** Workflow **Terbitkan manifes** mengunduh rilisnya seperti pemain, mencocokkan tanda tangan dan sidik jarinya, menandainya sebagai rilis terbaru, dan menyimpan manifesnya. **Halaman dan manifes** lalu memasangnya ke GitHub Pages dan memeriksa hasilnya sekali lagi. Aplikasi pemain melihatnya saat dibuka berikutnya, paling lambat sekitar sepuluh menit karena GitHub Pages menyimpan salinan sementara.
 
 Kalau salah satu langkah merah, tidak ada yang berubah di HP pemain. Buka langkah yang merah untuk membaca sebabnya, betulkan, lalu simpan lagi. Draf lama dengan nomor yang sama diganti.
 

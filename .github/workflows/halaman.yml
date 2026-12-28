@@ -1,0 +1,56 @@
+name: Halaman dan manifes
+
+# Memasang manifest/latest.json dan halaman unduhan ke GitHub Pages. Begitu ini hijau, pemain mulai menerima pembaruan.
+# Dipanggil oleh "Terbitkan manifes", dan jalan sendiri kalau halaman unduhan di public/ diubah.
+on:
+  push:
+    branches: [main]
+    paths: ['manifest/latest.json', 'public/**', '.github/workflows/halaman.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: halaman
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    name: GitHub Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pasang.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Susun situs
+        run: |
+          V=$(jq -r '.manifest|fromjson|.latest_version' manifest/latest.json)
+          mkdir -p situs/manifest && cp -r public/. situs/ && rm -f situs/README.md && cp -r game/font situs/font && cp manifest/latest.json situs/manifest/
+          sed -i "s#{{REPO}}#$GITHUB_REPOSITORY#g; s#{{VERSI}}#$V#g" situs/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: situs
+      # Kalau langkah ini gagal: Settings > Pages > Source: GitHub Actions, lalu Re-run failed jobs.
+      # Selama Pages belum menyala, aplikasi memakai manifes yang sama langsung dari rilis terbaru.
+      - id: pasang
+        uses: actions/deploy-pages@v4
+      - name: Periksa seperti pemain, tanpa login
+        env:
+          HALAMAN: ${{ steps.pasang.outputs.page_url }}
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsSL "${HALAMAN}manifest/latest.json?$GITHUB_RUN_ID-$i" -o terbit.json && cmp -s terbit.json manifest/latest.json; then echo "manifes di Pages sudah yang terbaru"; ADA=ya; break; fi
+            sleep 10
+          done
+          if [ -z "$ADA" ]; then echo "::error title=Manifes di Pages belum berubah::Tunggu beberapa menit, lalu jalankan ulang."; exit 1; fi
+          curl -fsSL "$HALAMAN" -o halaman.html
+          APK=$(grep -oE 'https://github.com/[^"]+\.apk' halaman.html | head -1)
+          curl -fsSL "$APK" -o main.apk && echo "$APK bisa diunduh, $(stat -c %s main.apk) byte"
+          { echo "## Sudah terbit"; echo; echo "- Halaman unduhan: $HALAMAN"; echo "- Versi terbaru: $(jq -r '.manifest|fromjson|.latest_version' terbit.json)"; } >> "$GITHUB_STEP_SUMMARY"
