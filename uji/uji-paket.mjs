@@ -1,0 +1,128 @@
+// Uji paket game sebelum dirilis: isi folder lengkap, tidak butuh internet, dan benar-benar bisa dimainkan di Chrome.
+// node uji/uji-paket.mjs [folder game]     CHROME=/jalur/chrome kalau google-chrome tidak ada di PATH
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import os from 'node:os';
+import { spawn } from 'node:child_process';
+import { Halaman, tidur } from './peramban.mjs';
+import { periksaBahan } from './bahan.mjs';
+
+const akar = path.resolve(import.meta.dirname, '..'), game = path.resolve(process.argv[2] || path.join(akar, 'game'));
+let gagal = 0;
+const hasil = (ok, nama, ket = '') => { if (!ok) gagal++; console.log(`${ok ? 'LULUS' : 'GAGAL'}  ${nama}${ket ? '  ' + ket : ''}`); };
+
+// ---------- 1. isi folder ----------
+const berkas = [];
+(function jelajah(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? jelajah(p) : berkas.push(path.relative(game, p).split(path.sep).join('/')); } })(game);
+const baca = f => fs.readFileSync(path.join(game, f), 'utf8');
+const info = JSON.parse(baca('versi.json'));
+hasil(/^\d+\.\d+\.\d+$/.test(info.versi) && Number.isInteger(info.native) && Array.isArray(info.catatan) && info.catatan.length > 0, 'versi.json', `versi ${info.versi}, butuh aplikasi ${info.native}`);
+
+const dipakai = new Set(), hilang = [], antre = ['js/main.js'];
+const impor = /(?:from\s*|import\s*|import\()\s*['"](\.[^'"]+)['"]|new URL\(\s*['"](\.[^'"]+)['"]/g;
+for (const m of baca('index.html').matchAll(/(?:src|href)="(\.\/[^"]+)"/g)) { const f = path.posix.normalize(m[1]); dipakai.add(f); if (!berkas.includes(f)) hilang.push('index.html → ' + f); if (f.endsWith('.js')) antre.push(f); }
+while (antre.length) {
+  const f = antre.pop();
+  if (!berkas.includes(f)) { hilang.push(f); continue; }
+  if (dipakai.has('+' + f)) continue;
+  dipakai.add('+' + f);
+  for (const m of baca(f).matchAll(impor)) { const t = m[1] || m[2]; if (!t.endsWith('/')) antre.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), t))); }
+}
+hasil(!hilang.length, 'semua modul dan berkas yang disebut ada', hilang.join(', ') || `${berkas.length} berkas`);
+const luar = [];
+for (const f of berkas.filter(f => /\.(js|css|html)$/.test(f))) for (const m of baca(f).matchAll(/https?:\/\/[^"'` )<>\\]+/g)) if (!/^https?:\/\/(www\.w3\.org|localhost)/.test(m[0])) luar.push(`${f}: ${m[0]}`);
+hasil(!luar.length, 'tidak ada alamat internet di dalam game', luar.slice(0, 3).join(' | '));
+
+// ---------- 2. jalankan di Chrome, dengan aturan yang sama seperti di aplikasi Android ----------
+const kt = fs.readFileSync(path.join(akar, 'android/app/src/main/kotlin/id/afterhours/game/LayarGame.kt'), 'utf8');
+const csp = [...kt.slice(kt.indexOf('val CSP =')).split('\n\n')[0].matchAll(/"([^"]*)"/g)].map(m => m[1]).join('');
+if (!csp.includes("default-src 'none'")) throw Error('CSP tidak terbaca dari LayarGame.kt');
+const JENIS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+let simpanan = { n: 0, kunci: {} };
+const tak = [];
+const server = http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split('?')[0]);
+  if (u === '/simpanan/semua.json') { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(JSON.stringify(simpanan)); }
+  const f = path.join(game, u.replace(/^\/game\/[\d.]+\//, ''));
+  if (!u.startsWith(`/game/${info.versi}/`) || !f.startsWith(game + path.sep) || !fs.existsSync(f)) { if (u !== '/favicon.ico') tak.push(u); r.writeHead(404); return r.end(); }
+  const e = path.extname(f);
+  r.writeHead(200, { 'content-type': JENIS[e] || 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(e === '.html' ? { 'content-security-policy': csp } : {}) });
+  fs.createReadStream(f).pipe(r);
+}).listen(0, '127.0.0.1');
+await new Promise(r => server.once('listening', r));
+const alamat = `http://127.0.0.1:${server.address().port}/game/${info.versi}/index.html`;
+
+const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'ah-chrome-')), portCdp = 9300 + Math.floor(Math.random() * 500);
+const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', `--remote-debugging-port=${portCdp}`, `--user-data-dir=${profil}`, '--no-sandbox', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-default-apps', '--disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--window-size=844,390', 'about:blank'], { stdio: 'ignore' });
+chrome.on('error', e => { console.log('GAGAL  Chrome tidak bisa dijalankan: ' + e.message); process.exit(1); });
+
+const p = await Halaman.sambung(portCdp);
+const salah = [], keluar = new Set();
+p.pada('Runtime.exceptionThrown', e => salah.push(e.exceptionDetails.exception?.description?.split('\n')[0] || e.exceptionDetails.text));
+p.pada('Runtime.consoleAPICalled', e => { if (e.type === 'error') salah.push('konsol: ' + e.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 200)); });
+p.pada('Network.requestWillBeSent', e => { const u = new URL(e.request.url); if (/^https?:$/.test(u.protocol) && u.hostname !== '127.0.0.1') keluar.add(e.request.url); });
+await p.kirim('Network.enable');
+await p.kirim('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+await p.kirim('Emulation.setTouchEmulationEnabled', { enabled: true });
+await p.kirim('Page.addScriptToEvaluateOnNewDocument', { source: `window.__pesan=[];window.AHApp={postMessage:s=>{window.__pesan.push(JSON.parse(s))}};addEventListener('securitypolicyviolation',e=>console.error('CSP menolak '+e.violatedDirective+' '+e.blockedURI))` });
+
+const buka = async (isi, n) => { simpanan = { n, kunci: Object.fromEntries(Object.entries(isi).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])) }; await p.kirim('Page.navigate', { url: alamat }); await tidur(300); };
+const siap = () => p.sampai(() => window.__pesan?.some(m => m.t === 'siap'), 120, 'game siap');
+const depan = () => p.sampai(() => !!document.querySelector('#title #m-baru'), 90, 'halaman depan');
+
+try {
+  // pemain baru: langsung ke opening, lalu halaman depan
+  const t0 = Date.now();
+  await buka({}, 0);
+  await siap();
+  hasil(true, 'pertama kali dibuka sampai siap', `${((Date.now() - t0) / 1000).toFixed(1)} dtk, WebGL ${await p.nilai(() => G.gfx.gl instanceof WebGL2RenderingContext ? '2.0' : '?')}`);
+  const huruf = await p.nilai(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')); });
+  hasil(huruf.includes('Sora') && huruf.includes('Plus Jakarta Sans'), 'huruf dimuat dari dalam paket', huruf.join(', '));
+  await p.nilai(() => document.querySelector('#skip')?.click());
+  await depan();
+  const bahan = await p.nilai(periksaBahan);
+  hasil(!bahan.rusak.length && !bahan.galat && !bahan.sebelum, 'semua bahan dan peta cahaya sampai ke mesin gambar', bahan.rusak.length ? JSON.stringify(bahan.rusak).slice(0, 300) : `format ${bahan.format}, galat ${bahan.sebelum}/${bahan.galat}`);
+
+  // simpanan lama
+  let n = 100;
+  for (const s of JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'simpanan-lama.json')))) {
+    await buka({ ...s.kunci, 'jamkosong.mode': s.mode, 'jamkosong.intro': '1' }, n += 1000);
+    await siap(); await depan();
+    await p.nilai(() => document.querySelector('#m-lanjut').click());
+    await p.sampai(() => G.playing, 60, 'permainan mulai');
+    const beda = await p.nilai(h => Object.entries(h).filter(([k, v]) => k.split('.').reduce((o, x) => o?.[x], G.S) !== v).map(([k, v]) => `${k} seharusnya ${v}, terbaca ${k.split('.').reduce((o, x) => o?.[x], G.S)}`), s.harap);
+    for (const [k, v] of Object.entries(s.tetap || {})) { const o = await p.nilai(k => JSON.parse(localStorage.getItem(k)), k); for (const x in v) if (o[x] !== v[x]) beda.push(`${k}.${x} berubah`); }
+    hasil(!beda.length, `simpanan lama: ${s.nama}`, beda.join('; '));
+  }
+
+  // main baru di kedua mode, jalan beberapa detik, lalu simpan
+  for (const mode of ['cerita', 'bebas']) {
+    await buka({ 'jamkosong.intro': '1' }, n += 1000);
+    await siap(); await depan();
+    // Story Mode sudah terpilih, jadi ketukan pertama langsung membukanya
+    for (const s of ['#m-baru', `#md-${mode}`, ...(mode === 'cerita' ? ['[data-a=mulai]'] : ['#ml']), '#pk', '#ok']) { await p.sampai(s => !!document.querySelector(s), 30, s, s); await p.nilai(s => document.querySelector(s).click(), s); await tidur(450); }
+    await p.sampai(() => { document.querySelector('#skip')?.click(); return G.playing; }, 90, 'mulai ' + mode);
+    await tidur(2500);
+    // mesin GitHub menggambar pelan, jadi ditunggu sampai waktunya cukup, paling lama satu menit
+    const r = await p.nilai(async bebas => {
+      const a = [G.P.x, G.P.z], t = G.time, gerak = () => Math.hypot(G.P.x - a[0], G.P.z - a[1]);
+      if (bebas) { G.lock = 0; G.ui.in.my = -1; G.ui.in.mx = .4; }
+      for (let i = 0; i < 300 && (G.time - t < .3 || bebas && gerak() < .3); i++) await new Promise(r => setTimeout(r, 200));
+      G.ui.in.my = G.ui.in.mx = 0; G.save();
+      return { gerak: gerak(), waktu: G.time - t, simpan: __pesan.filter(m => m.t === 'simpan').map(m => m.k) };
+    }, mode === 'bebas');
+    // Story Mode dibuka dengan adegan, jadi gerak karakter hanya diwajibkan di Free Mode
+    const b = mode === 'bebas';
+    hasil(r.waktu > .2 && (!b || r.gerak > .1) && r.simpan.includes(b ? 'jamkosong.bebas' : 'jamkosong.save'), `${b ? 'Free' : 'Story'} Mode baru`, `waktu berjalan${b ? `, karakter bergerak ${r.gerak.toFixed(2)} m` : ''}, tersimpan`);
+  }
+} catch (e) { hasil(false, 'uji bermain', e.message); }
+hasil(!salah.length, 'tidak ada kesalahan JavaScript atau CSP', [...new Set(salah)].slice(0, 4).join(' | '));
+hasil(!keluar.size, 'tidak ada permintaan ke internet', [...keluar].slice(0, 3).join(' '));
+hasil(!tak.length, 'tidak ada berkas yang tidak ditemukan', [...new Set(tak)].slice(0, 4).join(' '));
+
+p.tutup(); chrome.kill(); server.close();
+await tidur(300);
+fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+console.log(gagal ? `\n${gagal} pemeriksaan gagal, paket ini tidak boleh dirilis.` : '\nPaket game lulus semua pemeriksaan.');
+process.exit(gagal ? 1 : 0);

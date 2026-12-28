@@ -1,0 +1,143 @@
+name: Siapkan rilis
+
+# Jalan sendiri saat nomor di game/versi.json berubah di cabang main, atau lewat tombol "Run workflow".
+# Hasilnya DRAF: belum terlihat pemain sampai pemilik menekan "Publish release".
+on:
+  push:
+    branches: [main]
+    paths: ['game/versi.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rilis
+  cancel-in-progress: false
+
+jobs:
+  # Sebelum kunci dipasang, perubahan di main tidak dianggap gagal; hanya diberi tahu apa yang kurang.
+  kunci:
+    name: Kunci sudah dipasang?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ada: ${{ steps.k.outputs.ada }}
+    steps:
+      - id: k
+        env:
+          AH_KUNCI: ${{ secrets.AH_KUNCI }}
+        run: |
+          if [ -n "$AH_KUNCI" ]; then echo "ada=ya" >> "$GITHUB_OUTPUT"; exit 0; fi
+          CARA="Buka Settings > Secrets and variables > Actions, buat secret bernama AH_KUNCI, tempel isi file kunci, lalu tekan Run workflow di sini."
+          { echo "## Belum bisa merilis"; echo; echo "Kunci belum dipasang. $CARA"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then echo "::warning title=Kunci belum dipasang::$CARA"; else echo "::error title=Kunci belum dipasang::$CARA"; exit 1; fi
+
+  siapkan:
+    name: Uji, kemas, tanda tangani, dan buat draf
+    needs: kunci
+    if: needs.kunci.outputs.ada == 'ya'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Baca nomor versi
+        id: v
+        run: |
+          V=$(node -p "require('./game/versi.json').versi")
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Nomor versi salah::\"versi\" di game/versi.json harus tiga angka, misalnya 1.0.1."
+            exit 1
+          fi
+          echo "versi=$V" >> "$GITHUB_OUTPUT"
+          TERBIT=$(gh release list --exclude-drafts --json tagName --jq '.[].tagName')
+          if echo "$TERBIT" | grep -qx "v$V"; then
+            echo "::error title=Versi sudah terbit::v$V sudah pernah diterbitkan. Naikkan \"versi\" di game/versi.json, lalu coba lagi."
+            exit 1
+          fi
+          TERTINGGI=$(echo "$TERBIT" | sed -n 's/^v\([0-9.]*\)$/\1/p' | sort -V | tail -1)
+          if [ -n "$TERTINGGI" ] && [ "$(printf '%s\n%s\n' "$TERTINGGI" "$V" | sort -V | tail -1)" != "$V" ]; then
+            echo "::error title=Nomor versi mundur::v$V lebih rendah dari v$TERTINGGI yang sudah terbit."
+            exit 1
+          fi
+
+      - name: Buka kunci
+        env:
+          AH_KUNCI: ${{ secrets.AH_KUNCI }}
+        run: |
+          B() { printf '%s' "$AH_KUNCI" | tr -d ' \r\n' | base64 -d | jq -er ".$1"; }
+          ED=$(B ed25519); SANDI=$(B sandi)
+          echo "::add-mask::$ED"; echo "::add-mask::$SANDI"
+          B keystore | base64 -d > "$RUNNER_TEMP/after-hours.p12"
+          { echo "AH_ED25519=$ED"; echo "AH_KEYSTORE=$RUNNER_TEMP/after-hours.p12"; echo "AH_KEYSTORE_SANDI=$SANDI"; echo "AH_KEYSTORE_ALIAS=$(B alias)"; } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Uji pembaruan, verifikasi, rollback, dan simpanan
+        working-directory: android
+        run: ./gradlew --no-daemon :alat:test :alat:installDist
+
+      - name: Mainkan paket game di Chrome tanpa internet
+        run: node uji/uji-paket.mjs
+
+      - name: Kemas dan tanda tangani
+        run: |
+          A=android/alat/build/install/alat/bin/alat
+          $A kemas game hasil
+          $A manifes game hasil "$GITHUB_REPOSITORY"
+          $A periksa hasil/latest.json "$(grep '^ah1=' android/kunci-publik.txt)" hasil/paket.zip hasil/berkas.json
+
+      - name: Bangun APK rilis
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Periksa APK
+        run: |
+          B=$(ls -d "$ANDROID_HOME"/build-tools/36* | tail -1)
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          $B/apksigner verify --print-certs "$APK" | grep -i 'SHA-256' | tee hasil/sidik-jari-apk.txt
+          $B/aapt2 dump badging "$APK" | grep -E '^package'
+          cp "$APK" hasil/AFTER-HOURS.apk
+
+      - name: Buka APK rilis di emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet "$ANDROID_HOME/ndk" # ruang untuk emulator
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          disk-size: 3500M
+          emulator-boot-timeout: 300
+          disable-animations: false
+          emulator-options: -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: node uji/uji-apk-rilis.mjs hasil/AFTER-HOURS.apk
+
+      - name: Buat draf rilis
+        run: |
+          V=${{ steps.v.outputs.versi }}
+          cd hasil
+          mv paket.zip "after-hours-$V.zip" && mv berkas.json "berkas-$V.json"
+          sha256sum "after-hours-$V.zip" "berkas-$V.json" latest.json AFTER-HOURS.apk > SHA256.txt
+          node -e '
+            const i = require("../game/versi.json");
+            const b = JSON.parse(require("fs").readFileSync(`berkas-${i.versi}.json`));
+            console.log(`## Yang baru\n\n${i.catatan.map(c => "- " + c).join("\n")}\n\n## Untuk pemain\n\nYang sudah memasang aplikasinya tidak perlu mengunduh apa pun di sini; pembaruan masuk sendiri dari dalam game.\nPemain baru cukup memasang **AFTER-HOURS.apk**.\n\n<sub>${b.files.length} berkas, butuh aplikasi versi ${i.native} ke atas. Berkas lain di halaman ini dipakai aplikasi secara otomatis.</sub>`);
+          ' > catatan.md
+          # draf lama untuk versi yang sama diganti
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq ".[]|select(.draft and .tag_name==\"v$V\")|.id"); do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "v$V" --draft --target "$GITHUB_SHA" --title "AFTER HOURS $V" --notes-file catatan.md \
+            AFTER-HOURS.apk "after-hours-$V.zip" "berkas-$V.json" latest.json SHA256.txt
+          { echo "## Draf v$V siap"; echo; echo "Belum terlihat pemain. Buka halaman [Releases](https://github.com/$GITHUB_REPOSITORY/releases), periksa, lalu tekan **Edit** dan **Publish release**."; } >> "$GITHUB_STEP_SUMMARY"

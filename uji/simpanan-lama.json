@@ -1,0 +1,47 @@
+[
+  {
+    "nama": "Story Mode dari versi paling awal",
+    "mode": "cerita",
+    "kunci": { "jamkosong.save": { "v": 1, "nama": "Dimas", "ep": 0, "beat": 3, "day": 0, "min": 420, "uang": 20000, "pos": [48, 0, 60, 0] } },
+    "harap": { "nama": "Dimas", "ep": 0, "beat": 3, "day": 0, "uang": 20000 }
+  },
+  {
+    "nama": "Story Mode di tengah episode, dengan barang dan petunjuk",
+    "mode": "cerita",
+    "kunci": {
+      "jamkosong.save": {
+        "v": 2, "nama": "Maya", "ep": 0, "beat": 7, "flags": {}, "day": 0, "min": 640, "uang": 88000,
+        "need": { "lapar": 61, "haus": 55, "energi": 80, "wc": 30, "bersih": 70 }, "inv": { "roti": 2, "esteh": 1 }, "nilai": {}, "rep": 47, "poin": 50,
+        "rel": { "bimo": 52, "laras": 31, "kinan": 24, "reno": 5 }, "side": {}, "track": null, "clue": [["Foto buram", "Diambil dari jendela lantai dua."]],
+        "pos": [48, 0, 60, 0], "baju": "seragam", "tokoh": "maya", "hadir": 1, "alpa": 0, "telat": 0, "kelas": {}, "pr": null,
+        "stat": { "duel": 1, "langkah": 812, "jajan": 3 }, "chat": [["Bimo", "Lu di mana?"]], "eps": {},
+        "set": { "fp": 0, "sens": 1.3, "inv": 0, "mutu": "low", "adap": 1, "fps": 0, "sfx": 0.4, "mus": 0.2 }
+      }
+    },
+    "harap": { "nama": "Maya", "ep": 0, "beat": 7, "uang": 88000, "tokoh": "maya", "inv.roti": 2, "inv.esteh": 1, "rel.bimo": 52, "clue.length": 1, "set.sens": 1.3, "set.sfx": 0.4 }
+  },
+  {
+    "nama": "Free Mode lama dengan nama tempat yang sudah diganti",
+    "mode": "bebas",
+    "kunci": {
+      "jamkosong.bebas": {
+        "v": 2, "nama": "Arga", "mode": "bebas", "ep": 99, "beat": 0, "flags": { "bebas": 1 }, "day": 9, "min": 700, "uang": 123456,
+        "need": { "lapar": 70, "haus": 70, "energi": 90, "wc": 20, "bersih": 80 }, "inv": { "nasgor": 1 }, "rel": { "bimo": 60, "laras": 28, "kinan": 26, "sasa": 24, "reno": 12 },
+        "pos": [45.9, 0, 103.6, 0], "baju": "rumah", "tokoh": "arga", "cuaca": "auto",
+        "bb": { "motor": { "x": 46.4, "z": 106.6, "yaw": 0, "bbm": 41, "km": 12.4 }, "kenal": {}, "tempat": { "Minimarket": 1, "Bengkel SMK": 1 }, "kurir": 4, "nongkrong": 2, "bareng": null, "mulai": 0, "ngobrol": {} },
+        "set": { "fp": 0, "sens": 1, "inv": 0, "mutu": "low", "adap": 1, "fps": 0, "sfx": 0.8, "mus": 0.5 }
+      }
+    },
+    "harap": { "nama": "Arga", "day": 9, "uang": 123456, "inv.nasgor": 1, "bb.kurir": 4, "bb.motor.bbm": 41, "bb.motor.km": 12.4, "bb.tempat.FAFAMART": 1, "bb.tempat.Ruang Prakarya": 1 }
+  },
+  {
+    "nama": "Kedua mode sekaligus, terakhir dimainkan Story Mode",
+    "mode": "cerita",
+    "kunci": {
+      "jamkosong.save": { "v": 2, "nama": "Raka", "ep": 1, "beat": 0, "flags": {}, "day": 5, "min": 700, "uang": 45500, "need": { "lapar": 60, "haus": 60, "energi": 90, "wc": 20, "bersih": 80 }, "inv": {}, "rep": 60, "poin": 50, "rel": { "bimo": 70, "laras": 45, "kinan": 50, "reno": 20 }, "clue": [], "pos": [48, 0, 90, 0], "tokoh": "arga", "eps": { "0": 1 } },
+      "jamkosong.bebas": { "v": 2, "nama": "Siti", "mode": "bebas", "ep": 99, "beat": 0, "flags": { "bebas": 1 }, "day": 6, "min": 800, "uang": 777, "inv": {}, "pos": [45.9, 0, 103.6, 0], "bb": { "motor": { "x": 46.4, "z": 106.6, "yaw": 0, "bbm": 72, "km": 0 }, "kenal": {}, "tempat": {}, "kurir": 0, "nongkrong": 0, "bareng": null, "mulai": 0, "ngobrol": {} } }
+    },
+    "harap": { "nama": "Raka", "ep": 1, "day": 5, "uang": 45500 },
+    "tetap": { "jamkosong.bebas": { "nama": "Siti", "uang": 777, "day": 6 } }
+  }
+]

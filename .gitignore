@@ -4,10 +4,12 @@ local.properties
 .idea/
 *.iml
 .DS_Store
+node_modules/
+hasil/
+
+# kunci rahasia tidak pernah masuk repo
 *.keystore
 *.jks
 *.p12
 *.pem
-kunci*
-hasil/
-node_modules/
+AH_KUNCI*

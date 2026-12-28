@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nama_aplikasi">AFTER HOURS</string>
+    <string name="menyiapkan">Menyiapkan game untuk pertama kali</string>
+    <string name="memasang">Memasang versi %1$s</string>
+    <string name="mengembalikan">Versi baru bermasalah, kembali ke versi sebelumnya</string>
+    <string name="tekan_lagi">Tekan sekali lagi untuk keluar</string>
+    <string name="coba_lagi">Coba lagi</string>
+    <string name="pasang_ulang">Pasang ulang isi game</string>
+    <string name="salin_catatan">Salin catatan</string>
+    <string name="catatan_tersalin">Catatan tersalin</string>
+    <string name="buka_play">Buka Play Store</string>
+    <string name="webview_judul">Android System WebView perlu diperbarui</string>
+    <string name="webview_isi">AFTER HOURS memakai WebView untuk menggambar dunianya. Perbarui Android System WebView (atau Google Chrome) di Play Store, lalu buka game ini lagi.</string>
+    <string name="pasang_judul">Isi game belum bisa disiapkan</string>
+    <string name="pasang_isi">Ada kesalahan saat menyalin isi game ke penyimpanan HP. Simpananmu tidak berubah.</string>
+    <string name="pasang_penuh">Penyimpanan HP hampir penuh. Kosongkan sekitar 60 MB, lalu coba lagi. Simpananmu tidak berubah.</string>
+    <string name="rusak_judul">Game tidak bisa dimulai</string>
+    <string name="rusak_isi">%1$s\n\nSimpananmu aman, karena disimpan terpisah dari isi game.</string>
+    <string name="berhenti_judul">Game berhenti dua kali berturut-turut</string>
+    <string name="berhenti_isi">Biasanya karena memori HP penuh. Tutup beberapa aplikasi lain, lalu coba lagi. Permainan terakhirmu sudah tersimpan.</string>
+    <string name="macet_judul">Game berhenti sebelum sempat terbuka</string>
+    <string name="macet_isi">Ini terjadi beberapa kali berturut-turut, biasanya karena mesin gambar HP kewalahan. Coba buka dengan grafis paling ringan. Simpananmu aman.</string>
+    <string name="grafis_ringan">Grafis paling ringan</string>
+</resources>

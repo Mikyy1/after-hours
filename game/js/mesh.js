@@ -1,0 +1,30 @@
+// mesh.js — pembuat permukaan karakter: kisi parametrik, tabung, dan kartu rambut; normal halus dihitung per permukaan
+import {clamp,TAU} from './core.js';
+export const SLOT={skin:0,shirt:1,pants:2,hair:3,shoe:4,tie:5,belt:6,white:7,badge:8,scarf:9,lip:10,bag:11,jacket:12,x:13,eye:14,dark:15};
+const LAY=[26,23,24,27,30,24,30,23,31,23,26,24,24,31,0,0];
+const K=(x,y,z)=>Math.round(x*2e4)*73856093^Math.round(y*2e4)*19349663^Math.round(z*2e4)*83492791;
+export class MB{constructor(){this.p=[];this.n=[];this.c=[];this.u=[];this.b=[];this.i=[];this.m=null}
+  // o: s slot, ao, fold, lay; b=[b0,b1,w]
+  v(p,s,ao,u,v,b,fold=0,lay,m,sw=0){const k=this.p.length/3,L=lay??LAY[s],K1=L>=40?16384:1024;this.p.push(p[0],p[1],p[2]);this.n.push(0,0,0,fold);this.c.push(s,Math.sqrt(clamp(ao))*255,L,clamp(sw)*255);this.u.push(clamp(u*K1,-32767,32767),clamp(v*K1,-32767,32767));this.b.push(b[0],b[1]??b[0],clamp(b[2]||0)*255,0);if(this.m){for(let q=0;q<4;q++){const e=m?.[q];this.m[q].push(e?clamp(e[0]/.03,-1,1)*127:0,e?clamp(e[1]/.03,-1,1)*127:0,e?clamp(e[2]/.03,-1,1)*127:0,0)}}return k}
+  morphs(){this.m=[[],[],[],[]]}
+  // normal halus untuk segitiga sejak i0; titik yang berimpit digabung
+  smooth(v0,i0,flip){const P=this.p,N=this.n,I=this.i,mp=new Map(),id=new Int32Array(P.length/3-v0);let nn=0;for(let i=v0;i<P.length/3;i++){const k=K(P[i*3],P[i*3+1],P[i*3+2]);let e=mp.get(k);if(e===undefined)mp.set(k,e=nn++);id[i-v0]=e}const A=new Float64Array(nn*3);
+    for(let t=i0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const q of[a,b,c]){const e=id[q/3-v0]*3;A[e]+=x;A[e+1]+=y;A[e+2]+=z}}
+    for(let i=v0;i<P.length/3;i++){const e=id[i-v0]*3,l=1/(Math.hypot(A[e],A[e+1],A[e+2])||1);N[i*4]=A[e]*l;N[i*4+1]=A[e+1]*l;N[i*4+2]=A[e+2]*l}}
+  // kisi nu x nv titik. fn(i,j) -> {p,u,v,ao,b,s,f,l,m}. skip(i,j) melubangi petak
+  grid(nu,nv,fn,o={}){const v0=this.p.length/3,i0=this.i.length;for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const e=fn(i,j);this.v(e.p,e.s??o.s??0,(e.ao??1)*(o.ao??1),e.u??0,e.v??0,e.b??o.b??[0],e.f??o.f??0,e.l??o.l,e.m,e.w??0)}
+    for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){if(o.skip?.(i,j))continue;const a=v0+j*nu+i,b=a+1,c=a+nu,d=c+1;const od=o.diag!==undefined?o.diag:(i+j)&1;if(o.flip){if(od)this.i.push(a,c,b,b,c,d);else this.i.push(a,d,b,a,c,d)}else{if(od)this.i.push(a,b,c,b,d,c);else this.i.push(a,b,d,a,d,c)}}
+    this.smooth(v0,i0);return v0}
+  // tabung elips dari penampang {y|p, x,z, a,b, pw}. sumbu tegak lurus y kecuali diberi arah
+  loft(R,seg,o={}){const n=R.length,us=o.us??10;let len=0;const Ls=R.map((r,i)=>{if(i){const q=R[i-1];len+=Math.hypot(r.y-q.y,(r.x||0)-(q.x||0),(r.z||0)-(q.z||0))}return len});const v0=this.grid(seg+1,n,(i,j)=>{const r=R[j],a=(i/seg)*TAU+(o.rot||0),C=Math.sin(a),S=Math.cos(a),pw=r.pw||o.pw||2,k=pw===2?1:Math.pow(Math.pow(Math.abs(C),pw)+Math.pow(Math.abs(S),pw),-1/pw);const e={a:Math.atan2(C,S),r,j,t:i/seg,p:[(r.x||0)+C*r.a*k,r.y,(r.z||0)+S*(S>0?r.b:(r.bb??r.b))*k],u:i/seg*(r.a+r.b)*Math.PI*us,v:Ls[j]*us,ao:r.ao??1,b:r.w!==undefined||r.b0!==undefined?[r.b0,r.b1??r.b0,r.w||0]:o.b,f:r.f??o.f??0,s:r.s};o.fn?.(e);return e},{...o,skip:o.skip?(i,j)=>o.skip(((i+.5)/seg*TAU+(o.rot||0)+Math.PI)%TAU-Math.PI,j):null});
+    for(const e of[0,n-1]){if(e?!o.cap1:!o.cap0)continue;const r=R[e],i0=this.i.length,b=r.b0!==undefined?[r.b0,r.b1??r.b0,r.w||0]:o.b,st=this.p.length/3;const cc=[0,0,0];for(let i=0;i<seg;i++)for(let k=0;k<3;k++)cc[k]+=this.p[(v0+e*(seg+1)+i)*3+k]/seg;if(o.dome&&n>1){const qq=[0,0,0],e2=e?e-1:1;for(let i=0;i<seg;i++)for(let k=0;k<3;k++)qq[k]+=this.p[(v0+e2*(seg+1)+i)*3+k]/seg;const l=Math.hypot(cc[0]-qq[0],cc[1]-qq[1],cc[2]-qq[2])||1;for(let k=0;k<3;k++)cc[k]+=(cc[k]-qq[k])/l*o.dome}const c=this.v(cc,r.s??o.s??0,(r.ao??1)*(o.ao??1),0,0,b,0,o.l);for(let i=0;i<=seg;i++){const q=(v0+e*(seg+1)+i)*3;this.v([this.p[q],this.p[q+1],this.p[q+2]],r.s??o.s??0,(r.ao??1)*(o.ao??1),.1,.1,b,0,o.l)}for(let i=0;i<seg;i++)(e?1:0)^(o.flip?1:0)?this.i.push(c,st+1+i,st+2+i):this.i.push(c,st+2+i,st+1+i);this.smooth(st,i0)}return v0}
+  // tabung mengikuti garis P dengan lebar w, tebal t; up = arah tebal per titik (atau tetap)
+  tube(P,w,t,seg,o={}){const n=P.length,F=[];let len=0;for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let d=nrm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);const up=typeof o.up==='function'?o.up(i,P[i]):(o.up||[0,0,1]);const e=nrm(crs(d,up)),f=crs(e,d);if(i)len+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1],P[i][2]-P[i-1][2]);F.push([e,f,len])}
+    const W=i=>typeof w==='function'?w(i/(n-1)):w,Tt=i=>typeof t==='function'?t(i/(n-1)):t,us=o.us??10,pw=o.pw||2;return this.grid(seg+1,n,(i,j)=>{const a=-i/seg*TAU,C=Math.cos(a),S=Math.sin(a),k=pw===2?1:Math.pow(Math.pow(Math.abs(C),pw)+Math.pow(Math.abs(S),pw),-1/pw),[e,f,l]=F[j],x=C*W(j)*k,y=S*Tt(j)*k,q=P[j];return{p:[q[0]+e[0]*x+f[0]*y,q[1]+e[1]*x+f[1]*y,q[2]+e[2]*x+f[2]*y],u:i/seg*(W(j)+Tt(j))*Math.PI*us,v:l*us,ao:o.aof?o.aof(j/(n-1)):1,b:o.bf?o.bf(j/(n-1),q):o.b}},o)}
+  // lempeng: kisi tipis yang menempel di permukaan surf(s,t) -> {p,b}
+  patch(nu,nv,surf,o={}){return this.grid(nu,nv,(i,j)=>surf(i/(nu-1),j/(nv-1)),o)}
+  data(){const n=this.p.length/3,d={n,pos:new Float32Array(this.p),nrm:new Int8Array(n*4),col:new Uint8Array(this.c),uv:new Int16Array(this.u),bake:new Uint8Array(this.b),idx:new Uint16Array(this.i)};for(let i=0;i<n*4;i++)d.nrm[i]=clamp(this.n[i],-1,1)*127;if(this.m)d.mor=this.m.map(m=>new Int8Array(m));return d}}
+export const nrm=a=>{const l=1/(Math.hypot(a[0],a[1],a[2])||1);return[a[0]*l,a[1]*l,a[2]*l]},crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export const tab=(T,y,k)=>{let i=0;while(i<T.length-2&&T[i+1][0]<y)i++;const a=T[i],b=T[i+1],t=clamp((y-a[0])/(b[0]-a[0]));
+  // hermite halus supaya profil tidak patah-patah
+  const p=T[Math.max(0,i-1)],q=T[Math.min(T.length-1,i+2)],h=b[0]-a[0],m0=(b[k]-p[k])/((b[0]-p[0])||1)*h,m1=(q[k]-a[k])/((q[0]-a[0])||1)*h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*a[k]+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b[k]+(t3-t2)*m1};

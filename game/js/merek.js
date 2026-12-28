@@ -1,0 +1,12 @@
+// merek.js — identitas AFTER HOURS: wordmark gambar sendiri (bukan font) dan tanda cincin.
+// Huruf O adalah jam: busur kuning berjalan dari pukul 12 sampai pukul 5 sore, saat jam sekolah selesai dan kota mulai hidup.
+// Busur itu dikendalikan --a (derajat), jadi cincin yang sama dipakai sebagai penunjuk muat, progres episode, dan peta kecil.
+const G={A:[106,'M0 100L38.500 0H67.500L106 100H83L75.800 79H30.200L23 100ZM36.600 60.500H69.400L53 17Z'],F:[74,'M0 0H74L67.900 18H20V42H64L57.900 60H20V100H0Z'],T:[92,'M6.100 0H92L85.900 18H56V100H36V18H0Z'],E:[75,'M0 0H75L68.900 18H20V41H66L59.900 59H20V82H75L68.900 100H0Z'],R:[86,'M0 0H49C68 0 80 12.500 80 31C80 45.500 72.500 56 60.500 60L86 100H62.500L39 62H20V100H0ZM20 18V45H47C55 45 60 39.500 60 31.500C60 23.500 55 18 47 18Z'],H:[84,'M0 0H20V41H64V0H84V100H64V59H20V100H0Z'],U:[84,'M0 0H20V60C20 74 28.500 82 42 82C55.500 82 64 74 64 60V0H84V60C84 85.500 67.500 101.500 42 101.500C16.500 101.500 0 85.500 0 60Z'],S:[80,'M72.500 30.500C70 17 58 9 41.500 9C24.500 9 12 17.200 12 30C12 60.500 69.500 41.500 69.500 70.700C69.500 83.500 57 91.300 41 91.300C23.500 91.300 11 82.500 8.500 68.500']};
+const n=v=>+v.toFixed(2),O=(x,y)=>`<g class="o" transform="translate(${n(x+51.5)} ${y+50}) rotate(-90)"><circle class="oa" r="41.750" pathLength="360"/><circle class="ob" r="41.750" pathLength="360"/></g>`;
+const baris=(k,sp,x,y,i0)=>{let s='';[...k].forEach((c,i)=>{s+=c==='O'?`<g class="h" style="--i:${i0+i}">${O(x,y)}</g>`:`<path class="h${c==='S'?' s':''}" style="--i:${i0+i}" d="${G[c][1]}" transform="translate(${n(x)} ${y})"/>`;x+=(c==='O'?103:G[c][0])+(sp[i]||0)});return[s,x]};
+// dua baris rata kiri-kanan (482 satuan) atau satu baris untuk kepala layar
+export const logo=(o={})=>{const a=baris('AFTER',[10,5,16.500,17.500],0,0,0),b=o.satu?baris('HOURS',[11,11,16,7],a[1]+44,0,5):baris('HOURS',[11,11,16,7],0,126,5);return`<svg class="lg${o.satu?' satu':''}" viewBox="0 -2 ${n(Math.max(a[1],b[1]))} ${o.satu?104:230}" role="img" aria-label="AFTER HOURS">${a[0]}${b[0]}</svg>`};
+// tanda pendek: hanya cincin jam
+export const tanda=()=>`<svg class="lg tanda" viewBox="0 0 103 100" aria-hidden="true">${O(0,0)}</svg>`;
+// cincin progres 0-1 dengan bahasa bentuk yang sama
+export const cincin=(p,isi='')=>`<span class="cin" style="--a:${n(Math.max(0,Math.min(1,p))*360)}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ct" cx="50" cy="50" r="44" pathLength="360"/><circle class="cv" cx="50" cy="50" r="44" pathLength="360"/></svg>${isi?`<b>${isi}</b>`:''}</span>`;

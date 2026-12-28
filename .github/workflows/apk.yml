@@ -1,0 +1,157 @@
+name: APK
+
+# Memeriksa pembaruan, paket game, dan aplikasi Android tiap ada perubahan.
+# Uji emulator lebih lama, jadi hanya jalan kalau diminta: tombol "Run workflow", atau tulis [emulator] di pesan commit.
+on:
+  push:
+    branches: [main, kerja]
+    paths: ['android/**', 'game/**', 'uji/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  periksa:
+    name: Bangun dan uji
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PESAN: ${{ github.event.head_commit.message }}
+    outputs:
+      bagian: ${{ steps.bagian.outputs.daftar }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # [emulator] menjalankan semuanya di tiga emulator sekaligus; [emulator A,G] hanya bagian yang disebut
+      - id: bagian
+        name: Tentukan bagian uji emulator
+        run: |
+          SEBAGIAN=$(printf '%s' "$PESAN" | sed -n 's/.*\[emulator \([A-Z,]*\)\].*/\1/p' | head -1)
+          if [ -n "$SEBAGIAN" ]; then echo "daftar=[\"$SEBAGIAN\"]" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [[ "$PESAN" == *'[emulator]'* ]]; then echo 'daftar=["A,B,C,D,E,F","A,C,G,H,I","A,C,J,K,L,M"]' >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Uji pembaruan, verifikasi, rollback, dan simpanan
+        working-directory: android
+        run: ./gradlew --no-daemon :alat:test :alat:installDist
+
+      - name: Kunci sekali pakai untuk uji
+        run: |
+          android/alat/build/install/alat/bin/alat kunci > "$RUNNER_TEMP/kunci-uji"
+          echo "AH_ED25519=$(sed -n 's/^rahasia=//p' "$RUNNER_TEMP/kunci-uji")" >> "$GITHUB_ENV"
+          echo "AH_KUNCI_UJI=ah1=$(sed -n 's/^publik=//p' "$RUNNER_TEMP/kunci-uji")" >> "$GITHUB_ENV"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/uji.p12" -storetype PKCS12 -storepass ujicoba123 -alias after-hours -keyalg EC -groupname secp256r1 -validity 30 -dname "CN=uji" 2>/dev/null
+          echo "AH_KEYSTORE=$RUNNER_TEMP/uji.p12" >> "$GITHUB_ENV"
+          echo "AH_KEYSTORE_SANDI=ujicoba123" >> "$GITHUB_ENV"
+
+      - name: Bangun APK
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleRelease :app:assembleUji
+
+      - name: Mainkan paket game di Chrome tanpa internet
+        if: ${{ !contains(github.event.head_commit.message, '[tanpa chrome]') }}
+        run: node uji/uji-paket.mjs
+
+      - name: Siapkan bahan uji emulator
+        if: steps.bagian.outputs.daftar != ''
+        run: |
+          mkdir -p hasil/bahan
+          node uji/bikin-paket-uji.mjs hasil/bahan/paket
+          cp android/app/build/outputs/apk/uji/app-uji.apk android/app/build/outputs/apk/release/app-release.apk hasil/bahan/
+          cp "$(ls -d "$ANDROID_HOME"/build-tools/36* | tail -1)/lib/apksigner.jar" hasil/bahan/
+      - uses: actions/upload-artifact@v4
+        if: steps.bagian.outputs.daftar != ''
+        with: { name: bahan, path: hasil/bahan, retention-days: 1, compression-level: 0 }
+
+  emulator:
+    name: Emulator Android 14 (${{ matrix.bagian }})
+    needs: periksa
+    if: needs.periksa.outputs.bagian != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        bagian: ${{ fromJSON(needs.periksa.outputs.bagian) }}
+    env:
+      BAGIAN: ${{ matrix.bagian }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: bahan, path: bahan }
+      - name: Siapkan mesin emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet "$ANDROID_HOME/ndk" # ruang untuk emulator
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 3500M
+          emulator-boot-timeout: 300
+          disable-animations: false
+          emulator-options: -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          # mesin yang memeriksa APK rilis (bagian M) juga menjalankan pemeriksaan yang dipakai "Siapkan rilis"
+          script: |
+            node uji/uji-emulator.mjs bahan/app-uji.apk bahan/paket hasil/emulator bahan/app-release.apk
+            case "$BAGIAN" in *M*) node uji/uji-apk-rilis.mjs bahan/app-release.apk ;; esac
+      - name: Kecilkan foto layar
+        if: always()
+        run: |
+          cd hasil/emulator 2>/dev/null || exit 0
+          sudo apt-get install -y -qq imagemagick ffmpeg >/dev/null 2>&1 || true
+          [ -f intro.mp4 ] && ffmpeg -loglevel error -y -ss 0 -i intro.mp4 -vf "fps=12,scale=600:-2,tile=6x12" -frames:v 1 -q:v 4 intro-lembar.jpg || true
+          for f in *.png; do [ -f "$f" ] && (convert "$f" -resize '1200x>' -quality 82 "${f%.png}.jpg" 2>/dev/null || magick "$f" -resize '1200x>' -quality 82 "${f%.png}.jpg") && rm -f "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'hasil-${{ strategy.job-index }}', path: hasil/emulator, retention-days: 7, if-no-files-found: ignore }
+
+  # Foto layar, ringkasan, dan APK yang baru diuji (bertanda tangan kunci sekali pakai) ditaruh di cabang hasil-ci, tanpa riwayat.
+  hasil:
+    name: Kumpulkan hasil
+    needs: [periksa, emulator]
+    if: always() && needs.periksa.outputs.bagian != '' && github.ref == 'refs/heads/kerja'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with: { path: semua }
+      - run: |
+          rm -rf semua/bahan/paket semua/bahan/app-uji.apk && mkdir hasil && mv semua hasil/emulator
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan hasil-ci && git rm -rfq --cached . && git add -f hasil/emulator && git commit -qm "Hasil uji emulator" && git push -q -f origin hasil-ci
+
+  # Cabang bantu dibuang begitu isinya sudah ada di main.
+  rapikan:
+    name: Buang cabang bantu
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - run: |
+          for c in hasil-ci ci-hasil ci-coba; do
+            if git show-ref -q --verify "refs/remotes/origin/$c"; then git push -q origin --delete "$c" && echo "dibuang: $c"; fi
+          done
+          # cabang kerja hanya dibuang kalau isinya sudah sama persis dengan main
+          if git show-ref -q --verify refs/remotes/origin/kerja && git diff --quiet HEAD origin/kerja; then git push -q origin --delete kerja && echo "dibuang: kerja"; fi

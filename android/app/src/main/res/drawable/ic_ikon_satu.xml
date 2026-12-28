@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versi satu warna untuk ikon bertema Android 13 ke atas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.12241"
+        android:scaleY="0.12241"
+        android:translateX="24.500"
+        android:translateY="40.168">
+        <group android:translateX="0" android:translateY="0">
+            <path
+                android:pathData="M0 100L38.500 0H67.500L106 100H83L75.800 79H30.200L23 100ZM36.600 60.500H69.400L53 17Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="116" android:translateY="0">
+            <path
+                android:pathData="M0 0H74L67.900 18H20V42H64L57.900 60H20V100H0Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="195" android:translateY="0">
+            <path
+                android:pathData="M6.100 0H92L85.900 18H56V100H36V18H0Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="303.5" android:translateY="0">
+            <path
+                android:pathData="M0 0H75L68.900 18H20V41H66L59.900 59H20V82H75L68.900 100H0Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="396" android:translateY="0">
+            <path
+                android:pathData="M0 0H49C68 0 80 12.500 80 31C80 45.500 72.500 56 60.500 60L86 100H62.500L39 62H20V100H0ZM20 18V45H47C55 45 60 39.500 60 31.500C60 23.500 55 18 47 18Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="0" android:translateY="126">
+            <path
+                android:pathData="M0 0H20V41H64V0H84V100H64V59H20V100H0Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="209" android:translateY="126">
+            <path
+                android:pathData="M0 0H20V60C20 74 28.500 82 42 82C55.500 82 64 74 64 60V0H84V60C84 85.500 67.500 101.500 42 101.500C16.500 101.500 0 85.500 0 60Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="309" android:translateY="126">
+            <path
+                android:pathData="M0 0H49C68 0 80 12.500 80 31C80 45.500 72.500 56 60.500 60L86 100H62.500L39 62H20V100H0ZM20 18V45H47C55 45 60 39.500 60 31.500C60 23.500 55 18 47 18Z"
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd" />
+        </group>
+        <group android:translateX="402" android:translateY="126">
+            <path
+                android:pathData="M72.500 30.500C70 17 58 9 41.500 9C24.500 9 12 17.200 12 30C12 60.500 69.500 41.500 69.500 70.700C69.500 83.500 57 91.300 41 91.300C23.500 91.300 11 82.500 8.500 68.500"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="18.8" />
+        </group>
+        <path
+            android:pathData="M146.5,134.25a41.75,41.75 0 1 1 -0.01,0"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18.8"
+            android:trimPathStart="0.00000"
+            android:trimPathEnd="0.41667" />
+        <path
+            android:pathData="M146.5,134.25a41.75,41.75 0 1 1 -0.01,0"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18.8"
+            android:trimPathStart="0.42944"
+            android:trimPathEnd="0.98722" />
+    </group>
+</vector>

@@ -1,0 +1,12 @@
+// ik.js — mencari sudut sendi supaya telapak tangan/kaki jatuh tepat di sasaran (setang, dek motor, gagang sapu)
+import {ANIM,NP} from './anim.js';import {makeBones,solveRig} from './rig.js';import {pegang} from './tangan.js';import {sikap} from './gerak.js';import {lerp} from './core.js';
+export const R_=45;const EX0={ly:0,lp:0,ey:0,ep:0,br:0,tl:0,tr:0},tb=makeBones();
+const hit=(b,i,l)=>{const m=b.v[i];return[m[0]*l[0]+m[4]*l[1]+m[8]*l[2]+m[12],m[1]*l[0]+m[5]*l[1]+m[9]*l[2]+m[13],m[2]*l[0]+m[6]*l[1]+m[10]*l[2]+m[14]]};
+export function fitPose(p,goals,it=46){const err=()=>{solveRig(tb,p,0,0,0,0,1,EX0);let e=0;for(const g of goals){const q=hit(tb,g.bone,g.at);e+=((q[0]-g.to[0])**2+(q[1]-g.to[1])**2+(q[2]-g.to[2])**2)*(g.w??1);if(g.reg)for(const[i,v]of g.reg)e+=(p[i]-v)**2*.0006;if(g.batas&&p[g.batas[0]]<g.batas[1])e+=(p[g.batas[0]]-g.batas[1])**2*.05}return e};let e=err(),st=.35;const P=[];for(const g of goals)P.push(...g.dof);for(let k=0;k<it;k++){let ok=false;for(const i of P)for(const s of[st,-st]){const o=p[i];p[i]=o+s;const q=err();if(q<e-1e-9){e=q;ok=true;break}p[i]=o}if(!ok)st*=.55;if(st<.002)break}return Math.sqrt(e)}
+// titik genggam di telapak untuk benda n, plus titik kedua sepanjang benda supaya arah kepalan ikut benar
+const tt=(s,n,q)=>{const e=pegang(n);return[s*(.212+e.c[0]+e.Y[0]*q),.862+e.c[1]+e.Y[1]*q,e.c[2]+e.Y[2]*q]};
+export const HD=(s,n='setang')=>({bone:s>0?13:14,at:tt(s,n,0)}),FT=(s)=>({bone:s>0?11:12,at:[s*.092,.010,.030]});
+// sasaran satu lengan: telapak memegang benda n di titik to, benda membujur ke arah a (dilihat dari sisi jempol), siku kira-kira di el
+export const lenganKe=(s,to,a,el,n='setang')=>{const b=s>0?3:5,f=b+1,h=s>0?13:14,l=.09/Math.hypot(...a),d=[b*3,b*3+1,b*3+2,s>0?51:52,f*3,h*3,h*3+1,h*3+2];return[{...HD(s,n),to,dof:d,reg:[[h*3,.05],[h*3+1,0],[h*3+2,0],[h*3,.05],[h*3+2,0],[b*3+1,0]],batas:[f*3,-2.4]},{bone:h,at:tt(s,n,.09),to:to.map((v,i)=>v+a[i]*l),dof:[]},...(el?[{bone:f,at:[s*.2,1.112,-.008],to:el,dof:[],w:.10}]:[])]};
+// menyapu: dua sikap dari tools/pose.mjs, kedua kepalan segaris dengan gagang. Gagang digambar tepat di garis kedua kepalan (Game.dua)
+ANIM.sweep=(p,t)=>{const q=.5+.5*Math.sin(t*3.1),w=q*q*(3-2*q),S=(b,x,y=0,z=0)=>{p[b*3]=x;p[b*3+1]=y;p[b*3+2]=z};S(0,.05,lerp(.06,-.05,w));S(1,.20,lerp(.16,-.12,w));S(2,.26+.03*Math.sin(t*1.1),lerp(-.08,.06,w));S(7,-.10,0,.09);S(8,.14);S(9,.06,0,-.09);S(10,.16);S(11,-.03);S(12,-.10);p[R_+1]=-.012;sikap(p,'sapuA');sikap(p,'sapuB',w);p.jl=p.jr=pegang('gagang').h};

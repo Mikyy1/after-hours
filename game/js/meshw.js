@@ -1,0 +1,4 @@
+// meshw.js — pekerja latar: memahat mesh karakter detail (LOD 0 dan 1) di luar thread utama supaya permainan tidak tersendat
+import {buildHead} from './head.js';import {buildHair} from './hair.js';import {buildOutfit} from './body.js';import {faceOf} from './faces.js';
+export const sculpt=(k,o,f,q)=>{const F=faceOf(f);if(k==='r'){const L=buildHair(o,F,q).map(e=>({...e.m.data(),tx:e.tx}));return L.length?L:null}const m=k==='b'?buildOutfit(o,F,q):buildHead(F,q,o.hijab);return m.i.length?m.data():null};
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=e=>{const{id,k,o,f,q}=e.data;try{const d=sculpt(k,o,f,q),T=[];if(d)for(const e of[].concat(d))for(const a of[e.pos,e.nrm,e.col,e.uv,e.bake,e.idx,...(e.mor||[])])T.push(a.buffer);self.postMessage({id,d},T)}catch(err){self.postMessage({id,err:String(err)})}};

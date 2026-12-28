@@ -1,0 +1,90 @@
+name: Terbitkan manifes
+
+# Jalan setelah pemilik menekan "Publish release". Inilah saat pemain mulai menerima pembaruan.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag rilis, misalnya v1.0.1'
+        required: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: terbitkan
+  cancel-in-progress: false
+
+jobs:
+  manifes:
+    name: Periksa rilis dan simpan manifes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Ambil rilis seperti pemain, tanpa login
+        run: |
+          mkdir -p unduh && V=${TAG#v}
+          D="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          for f in latest.json "after-hours-$V.zip" "berkas-$V.json"; do
+            if ! curl -fsSL --retry 5 --retry-delay 4 --retry-all-errors -o "unduh/$f" "$D/$f"; then
+              if [ "$(gh repo view --json isPrivate --jq .isPrivate)" = true ]; then
+                echo "::error title=Repo masih private::Pemain tidak bisa mengunduh dari repo private. Jadikan repo publik di Settings > General > Change visibility, lalu jalankan ulang."
+              else
+                echo "::error title=Berkas rilis tidak lengkap::$f tidak bisa diunduh dari rilis $TAG."
+              fi
+              exit 1
+            fi
+          done
+      - name: Cocokkan tanda tangan dan sidik jari
+        run: |
+          V=${TAG#v}
+          (cd android && ./gradlew --no-daemon -q :alat:installDist)
+          android/alat/build/install/alat/bin/alat periksa unduh/latest.json "$(grep '^ah1=' android/kunci-publik.txt)" "unduh/after-hours-$V.zip" "unduh/berkas-$V.json"
+          # manifes hanya boleh maju: menerbitkan ulang rilis lama tidak menurunkan versi pemain
+          if [ -f manifest/latest.json ]; then
+            LAMA=$(jq -r '.manifest|fromjson|.latest_version' manifest/latest.json)
+            if [ "$(printf '%s\n%s\n' "$LAMA" "$V" | sort -V | tail -1)" != "$V" ]; then echo "::error::Manifes sekarang sudah v$LAMA, lebih baru dari $TAG."; exit 1; fi
+          fi
+      - name: Simpan ke manifest/latest.json
+        run: |
+          mkdir -p manifest && cp unduh/latest.json manifest/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest/latest.json
+          git diff --cached --quiet || { git commit -qm "Manifes $TAG"; git push -q origin HEAD:main; }
+      - name: Susun situs GitHub Pages
+        run: |
+          mkdir -p situs/manifest && cp -r public/. situs/ && rm -f situs/README.md && cp -r game/font situs/font && cp manifest/latest.json situs/manifest/
+          sed -i "s#{{REPO}}#$GITHUB_REPOSITORY#g; s#{{VERSI}}#${TAG#v}#g" situs/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: situs
+
+  pages:
+    name: GitHub Pages
+    needs: manifes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pasang.outputs.page_url }}
+    steps:
+      # Kalau langkah ini gagal: Settings > Pages > Source: GitHub Actions, lalu Re-run failed jobs.
+      # Selama Pages belum menyala, aplikasi memakai manifes yang sama langsung dari rilis terbaru.
+      - id: pasang
+        uses: actions/deploy-pages@v4

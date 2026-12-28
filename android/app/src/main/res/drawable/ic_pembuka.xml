@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cincin jam sebelum busurnya berjalan; intro melanjutkan dari gambar ini -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:pathData="M144,104.821a39.179,39.179 0 1 1 -0.001,0"
+        android:strokeWidth="17.642"
+        android:strokeColor="@color/kapur"
+        android:trimPathStart="0.01278"
+        android:trimPathEnd="0.98722" />
+</vector>

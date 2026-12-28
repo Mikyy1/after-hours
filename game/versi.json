@@ -1,0 +1,10 @@
+{
+  "versi": "1.0.0",
+  "native": 1,
+  "wajib": false,
+  "catatan": [
+    "Rilis pertama AFTER HOURS untuk Android",
+    "Story Mode dan Free Mode bisa dimainkan tanpa internet",
+    "Simpanan dari versi Claude bisa dipindahkan ke HP"
+  ]
+}

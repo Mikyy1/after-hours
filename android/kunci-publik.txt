@@ -1,0 +1,3 @@
+# Kunci publik Ed25519 untuk memeriksa tanda tangan pembaruan. Boleh dilihat siapa saja.
+# Kunci rahasianya hanya ada di GitHub Secrets (AH_KUNCI) dan cadangan pemilik.
+ah1=HFlkGtDLhMnR+yORTtRbu9djcMwAmb6Y4aaQ3qhwPOk=
