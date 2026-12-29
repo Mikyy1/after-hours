@@ -271,7 +271,7 @@ Versi perbaikan: **1.0.6**. Tidak ada satu pun yang sudah dicoba di HP sungguhan
 | STORY-003 | Satu adegan = satu paket: sampai selesai, yang ditulis ke simpanan adalah keadaan tepat sebelum adegan dimulai. Berlaku juga untuk percakapan, quest sampingan, pelajaran, PR, gerbang, digiring ke BK, dan tidur malam | `game.js`, `quests.js`, `interact.js` | Otomatis: 408 langkah adegan, simpanannya tidak pernah berubah di tengah. Browser: sidang dan pulang3 ditutup di tengah lalu dilanjutkan, hasil akhirnya sama persis dengan yang tidak ditutup | FIXED, NOT DEVICE-VERIFIED |
 | STORY-004 | "Ikuti pelajaran" memeriksa dulu misi yang menunggu di bangku | `interact.js` | Browser: duduk 10.20, bel 10.30, misi siang selesai | FIXED, NOT DEVICE-VERIFIED |
 | STORY-005 | Tujuan lewati waktu dihitung dari jam berikutnya misi itu bisa jalan hari ini, selalu di depan | `quests.js` | Otomatis: 17.920 gabungan misi, jam, hari, dan tempat, tidak ada yang mundur | FIXED, NOT DEVICE-VERIFIED |
-| STORY-006 | Murid berangkat 06.06 sampai 06.32, yang tetap tertahan ikut masuk saat tidak dilihat, tombol gerbang selalu menang dari tombol mengobrol | `npc.js`, `interact.js`, `world.js` | Browser, 5 pagi: 12-13 murid di luar menjadi 0, kelas terisi penuh | FIXED, NOT DEVICE-VERIFIED |
+| STORY-006 | Murid berangkat 05.44 sampai 06.32, separuhnya sudah menunggu bel di kelas, yang tetap tertahan ikut masuk saat tidak dilihat, dan tombol gerbang selalu menang dari tombol mengobrol | `npc.js`, `interact.js`, `world.js` | Browser, 5 pagi: 12-13 murid di luar menjadi 0, kelas terisi penuh | FIXED, NOT DEVICE-VERIFIED |
 | STORY-007 | Misi di dalam sekolah tahu gerbang sudah dikunci: disuruh pulang dan tidur, jam tetap jalan | `quests.js`, `ep1.js` | Browser: Rabu 17.42, disuruh tidur, Kamis lanjut | FIXED, NOT DEVICE-VERIFIED |
 | STORY-008 | Misi patungan tahu mana yang masih mungkin hari itu, sisanya ditulis "Besok: ..." | `ep1.js`, `quests.js` | Browser: 20.26 jam tidak berhenti, besoknya bantuan terkumpul | FIXED, NOT DEVICE-VERIFIED |
 | STORY-009 | Hari kerja dicatat saat pesanan selesai diantar | `quests.js` | Browser: terpotong, dibuka lagi, ditawarkan lagi, bantuan terhitung | FIXED, NOT DEVICE-VERIFIED |
@@ -309,16 +309,17 @@ Uji yang sama dijalankan pada 1.0.5: gagal di hari Rabu, karena sepulang dari fo
 
 ## E. Uji regresi
 
-Dijalankan pada kode 1.0.6. Sesudahnya masih ada tiga perubahan kecil (satu kalimat Ibu, penanda misi disembunyikan selama basket, dan hitungan waktu tunggu yang lebih ringan). Uji cerita penuh dan keadaan khusus diulang sesudah itu, dan GitHub menjalankan lagi uji paket serta uji cerita sebelum draf rilis dibuat.
+Dijalankan pada kode 1.0.6. Sesudahnya masih ada perubahan kecil (satu kalimat Ibu, penanda misi disembunyikan selama basket, hitungan waktu tunggu yang lebih ringan, dan jam datang murid yang lebih tersebar). Uji cerita penuh, gerbang pagi hari, dan kehadiran NPC diulang sesudah itu, dan GitHub menjalankan lagi uji paket serta uji cerita sebelum draf rilis dibuat.
 
 | Bagian | Yang dijalankan | Jenis | Hasil |
 |---|---|---|---|
-| Story Mode | Episode 1 dari pemain baru sampai tamat, 4 kali; 31 misi masing-masing dimulai dari simpanannya sendiri; pemain acak | Browser | Tamat, tidak ada yang tersendat |
+| Story Mode | Episode 1 dari pemain baru sampai tamat, 5 kali; 31 misi masing-masing dimulai dari simpanannya sendiri; pemain acak | Browser | Tamat, tidak ada yang tersendat |
 | Quest sampingan | 9 quest dari diminta sampai selesai, lalu diminta lagi | Browser | Semua selesai, hadiahnya sekali |
 | Story Mode, aplikasi ditutup | 37 kali ditutup atau dimatikan mendadak dalam satu permainan | Browser | Tamat, tidak ada yang tersendat |
 | Free Mode | Pemain acak 4 menit: toko, menu, angkutan, percakapan | Browser | Tidak ada galat, posisi dan uang wajar |
 | Simpan dan muat | Simpanan format lama, main ulang, tujuh keadaan dari dokumen audit | Browser | Terbaca dan lanjut, simpanan utama tidak tersentuh oleh ulangan |
 | NPC | Kehadiran semua orang sepanjang hari di kedua mode | Otomatis | Semua hadir menurut jadwalnya dan pulang pada waktunya |
+| Beban pagi hari | Waktu hitung per langkah di depan gerbang jam 06.36, versi lama dan baru, di komputer | Otomatis | Rata-rata 1,64 menjadi 1,71 ms, p95 2,10 menjadi 2,00 ms. Praktis sama walau murid yang masuk bertambah 12. Angka di HP belum diukur |
 | Tas dan makanan | Pesan, makan setengah, bungkus, tinggalkan, ambil lagi, muat ulang | Otomatis | Tidak ada yang hilang atau berlipat |
 | Uang dan kerja | Belanja dapur berulang, batal pesanan, ketukan ganda, antar paket kurir terputus | Otomatis | Buku kas cocok, upah dibayar sekali |
 | Kendaraan | Menghentikan dan naik angkot, lewat di depan gerbang saat misi gerbang aktif | Browser | Tidak memicu adegan |
