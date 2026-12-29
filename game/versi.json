@@ -1,13 +1,15 @@
 {
-  "versi": "1.0.5",
+  "versi": "1.0.6",
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Berantem lawan geng Reno sekarang benar-benar bisa: pukul, tendang, hindar, dan tangkis semuanya jalan",
-    "Kualitas Low jauh lebih ringan untuk GPU: hitungan cahaya bangunan dan warna akhir dipersingkat, tampilannya tetap sama",
-    "Bangunan digambar dari yang terdekat, jadi yang tertutup dinding tidak ikut dihitung (semua kualitas)",
-    "Langit lebih ringan di semua kualitas, dengan gambar yang sama persis",
-    "Gerakan orang dihitung lebih hemat di layar 120 Hz",
-    "Ukur per bagian punya pembanding baru: cahaya dan urutan gambar versi sebelumnya"
+    "Story Mode diaudit dari awal sampai tamat, 24 temuan ditangani. Simpanan lama tetap lanjut",
+    "Lempar basket lawan Reno bisa dimenangkan: lepas tombolnya selagi meterannya hijau",
+    "Menutup aplikasi di tengah adegan tidak lagi menggandakan hadiah atau menghilangkan satu hari",
+    "Murid tidak lagi menumpuk di depan gerbang, dan tombol minta dibukakan muncul di sepanjang gerbang",
+    "Duduk di bangku sebelum bel sudah dihitung, dan Lewati waktu tidak pernah memundurkan jam",
+    "Kalau terlambat atau gagal, misinya memberi tahu kapan bisa dilanjutkan dan jam tidak berhenti tanpa sebab",
+    "Surat izin Pak Hendra berlaku juga untuk masuk kembali, dan kerja kantin yang terpotong bisa diulang",
+    "Berantem lawan geng Reno sudah berfungsi, dan kualitas Low lebih ringan untuk GPU (dari 1.0.4 dan 1.0.5)"
   ]
 }

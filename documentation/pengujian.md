@@ -8,6 +8,8 @@
 
 **Paket game** (`uji/uji-paket.mjs`, sebelum tiap rilis). Game dijalankan di Chrome dengan semua alamat internet diputus dan aturan keamanan yang sama seperti di aplikasi: semua berkas ada, tidak ada alamat luar, tembok dan cahaya benar-benar sampai ke mesin gambar, simpanan lama terbaca dengan nilai yang sama, Story Mode dan Free Mode bisa dimulai dan tersimpan, semua orang datang sesuai jadwal di pagi yang berjalan biasa, beban titik GPU wajar, delapan tingkat kualitas adaptif bisa digambar, dan alat ukur per bagian selesai.
 
+**Story Mode** (`uji/uji-cerita.mjs`, sebelum tiap rilis). Pemain otomatis memainkan seluruh Episode 1 dari pemain baru sampai tamat memakai stik, tombol, dialog, dan minigame yang sama dengan pemain. Setelah itu keadaan yang dulu merusak cerita diulang: aplikasi ditutup di tengah adegan, duduk sebelum bel, kerja kantin terpotong, sekolah tutup, bantuan gagal, cerita bergeser ke Senin, gerbang pagi hari, basket, dan petunjuk semua misi di setiap jam. Temuan dan perbaikannya ada di [audit-cerita.md](audit-cerita.md). Ini uji di browser tanpa layar, bukan bukti di HP.
+
 **Aplikasi Android** (`uji/uji-emulator.mjs`, tombol **Actions > APK > Run workflow**). APK dipasang di emulator Android 14, dibagi ke tiga mesin supaya selesai dalam sekitar dua puluh menit:
 
 | Bagian | Yang diperiksa |

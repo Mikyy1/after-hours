@@ -90,6 +90,10 @@ jobs:
       - name: Mainkan paket game di Chrome tanpa internet
         run: node uji/uji-paket.mjs
 
+      - name: Mainkan Story Mode dari awal sampai tamat
+        timeout-minutes: 30 # di komputer biasa sekitar tujuh menit
+        run: node uji/uji-cerita.mjs
+
       - name: Kemas dan tanda tangani
         run: |
           A=android/alat/build/install/alat/bin/alat
