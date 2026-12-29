@@ -62,6 +62,12 @@ Artinya:
 | 1.0.3 | Di High, SSAO dibuang sebelum resolusi diturunkan | `laju.js`, `gfx.js` | peta kedalaman 4 sampel tidak lagi disalin; harga sebenarnya di HP menunggu Ukur per bagian yang baru |
 | 1.0.3 | HUD dibagi jadi lapisan kecil, kenop stik lapisan sendiri | `game.css` | petak yang dicat ulang saat menarik stik: 2,9 jadi 0,08 per frame |
 | 1.0.3 | Pembaruan pantulan disebar ke belasan frame | `gfx.js` | tidak ada lagi enam frame berat berturut-turut saat berlari |
+| 1.0.4 | Potongan bangunan digambar dari yang dekat, isi toko lebih dulu kalau kamera di dalamnya | `gfx.js` (`statics`) | piksel bangunan diwarnai 1,63 kali jadi 1,26 kali (rata-rata 11 tempat); gambarnya sama, paling banyak 0,07% piksel beda di permukaan yang menempel |
+| 1.0.5 | Low: program gambar bangunan yang ringan: 16 bit, varian basah terpisah, permukaan kasar tanpa hitungan pantulan, kabut dengan pecahan | `gfx.js` (`WVR`, `WFR`, `ringan`) | kira-kira 245 jadi 75 hitungan per piksel; beda gambar rata-rata 1,0 sampai 1,7 dari 255 di siang, senja, malam, dan hujan. Belum diukur di HP |
+| 1.0.5 | Low: warna akhir dalam satu pecahan, 16 bit | `gfx.js` (`FNR`) | kira-kira 96 jadi 45 hitungan per piksel; beda paling besar 1 dari 255 |
+| 1.0.5 | Siluet kota di langit hanya dihitung di dekat cakrawala | `gfx.js` (`SKF`) | hasilnya sama persis (beda relatif 4e-7) |
+| 1.0.5 | Peta bayangan 16 bit di Low | `gfx.js` (`setShadow`) | setengah memori yang disalin tiap frame |
+| 1.0.5 | Orang jauh: rangka digeser, bukan dihitung ulang; laju animasi menurut waktu, bukan menurut FPS | `chars.js` (`ikut`, `tiap`) | 4,45 jadi 0,1 sampai 0,5 mikrodetik per orang; beda paling besar 0,00008 m |
 | 1.0.2 | Permainan dihitung terpisah dari jumlah gambar | `main.js`, `laju.js` | jalannya game tidak melambat sampai sekitar 5 FPS |
 
 Sebelum dan sesudah, kondisi sama (Low, 1200x540, jam 15.31, 11 titik di lima tempat dari rekaman HOT 60i, mesin gambar perangkat lunak di komputer):

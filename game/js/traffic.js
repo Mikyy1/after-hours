@@ -1,7 +1,7 @@
 // traffic.js — lalu lintas di jalan sekolah dan Jalan Panjang. Semua kendaraan mengikuti jalur (rute.js): menjaga jarak, menyalip, melambat di polisi tidur,
 // memberi jalan di simpang dan putar balik, berhenti untuk penyeberang, dan punya badan tabrakan yang bergerak. Roda belakang ditarik roda depan, jadi belokannya wajar.
 // Angkot, bus, dan Transjakarta memakai penggerak yang sama; aturan berhenti dan penumpangnya ada di angkutan.js.
-import {Actor,meshOf,PALETTE} from './chars.js';import {ANIM,NP} from './anim.js';import {fitPose,lenganKe,FT,R_} from './ik.js';import {pegang,JARI} from './tangan.js';import {M4,rng,clamp,damp,PI} from './core.js';import {skinOf,faceOf} from './faces.js';import {Au} from './audio.js';import {JALUR,JP,SKL} from './rute.js';
+import {Actor,meshOf,PALETTE,tiap} from './chars.js';import {ANIM,NP} from './anim.js';import {fitPose,lenganKe,FT,R_} from './ik.js';import {pegang,JARI} from './tangan.js';import {M4,rng,clamp,damp,PI} from './core.js';import {skinOf,faceOf} from './faces.js';import {Au} from './audio.js';import {JALUR,JP,SKL} from './rute.js';
 const faceSex=f=>faceOf(f).sex,sin=Math.sin,cos=Math.cos;
 // cari sudut sendi supaya titik telapak/telapak kaki jatuh di sasaran (setang, setir, dek)
 export const mkPose=o=>{const p=new Float32Array(NP);p.toe=[0,0];const S=(b,x,y=0,z=0)=>{p[b*3]=x;p[b*3+1]=y;p[b*3+2]=z};S(0,-.06);S(1,o.lean??.16);S(2,-(o.lean??.16)*.6);for(const s of[-1,1]){S(s>0?3:5,-.75,0,s*.16);S(s>0?4:6,-.62,0,s*-.10);S(s>0?13:14,.15);S(s>0?7:9,-1.35,0,s*(o.open??.20));S(s>0?8:10,1.35);S(s>0?11:12,.02)}p[R_+1]=o.y;p[R_+2]=o.z;
@@ -51,7 +51,7 @@ export class Traffic{
   rintang(d,V){d.lead=null;d.gap=1e9;const jk=Math.min(33,7+d.v*2.9),J=d.J,hw=d.W/2,of=d.L/2-d.zf;let n=0;const K=this.kn||(this.kn=[]);for(let i=0;i<V.length;i++){const o=V[i];if(o===d||o.hide||o===d.abai)continue;const dx=o.x-d.x,dz=o.z-d.z,q=jk+o.L;if(dx*dx+dz*dz>q*q)continue;const u=dx*d.hx+dz*d.hz;if(u<=.2)continue;K[n++]=o}if(!n)return;
     ps.i=d.q.i;for(let k=0;k<NS;k++){const u=SMP[k];if(u>jk)break;const s=d.s+of+u;if(!J.tutup&&s>J.L)break;J.di(s,ps);const w=d.lat+(d.lt-d.lat)*Math.min(1,u/6),px=ps.x+ps.uz*w,pz=ps.z-ps.ux*w;for(let i=0;i<n;i++){const o=K[i],a=Math.max(0,(o.L-o.W)/2),dx=px-o.x,dz=pz-o.z;let t=dx*o.hx+dz*o.hz;t=t>a?a:t<-a?-a:t;const ex=dx-o.hx*t,ez=dz-o.hz*t,R=hw+o.W/2+(d.kind==='motor'?.10:.18);if(ex*ex+ez*ez>=R*R)continue;const cs=ps.ux*o.hx+ps.uz*o.hz;d.lead=o;d.vl=cs>0?o.v*cs:0;const g=(o.x-d.x)*d.hx+(o.z-d.z)*d.hz-(d.L+o.L)/2;d.gap=Math.max(0,cs>.92&&Math.abs(d.hx*ps.ux+d.hz*ps.uz)>.97?g:u-R*.6);return}}}
   guncang(d,x,dt){const e=Math.abs(x);if(e<.32&&d.v>.3)d.bv+=dt*(d.kind==='motor'?5.2:3.0)*(1-e/.32)}
-  awak(a,dc,dt){if(a._v===false&&!a._b){a._basi=1;return}a.dtt=(a.dtt||0)+dt;const k=dc>45?3:1;if((this.f=(this.f||0)+1)%k===0){a.animate(Math.min(.2,a.dtt));a.dtt=0}else a.solve();if(dc<14)a.faceTick(dt)}
+  awak(a,dc,dt){if(a._v===false&&!a._b){a._basi=1;return}a.dtt=(a.dtt||0)+dt;const k=tiap(dc>45?.05:0,dt);if((a.nf=(a.nf||0)+1)%k===0){a.animate(Math.min(.2,a.dtt));a.dtt=0}else a.ikut();if(dc<14)a.faceTick(dt)}
   naikkan(a,d){a.hide=d.hide;a.x=d.x;a.y=d.by;a.z=d.z;a.yaw=d.yaw;a.pose[50]=0;a.sp=d.v}
   // ada kendaraan di jendela yang harus didahulukan?
   sibuk(d,w){const sb=Math.min(.6,d.tw/16);for(const[j,a,b]of w){const lo=a+(b-a)*sb,x=Math.min(lo,b),y=Math.max(lo,b);for(const o of this.v)if(o!==d&&!o.hide&&o.J.id===j&&o.s>x&&o.s<y&&!(o.v<.2&&o.tahan))return true}return false}

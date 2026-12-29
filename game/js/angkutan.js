@@ -1,7 +1,7 @@
 // angkutan.js — angkutan umum yang benar-benar bisa dinaiki: angkot M 24, bus kota 213, dan Transjakarta koridor 8.
 // Tiap kendaraan punya sopir, pintu yang bergerak, tempat duduk, dan penumpang yang menunggu, naik, duduk, berdiri, lalu turun sendiri.
 // Selama di dalam, posisi pemain disimpan dalam koordinat kendaraan, jadi tidak ada geseran saat kendaraan melaju atau berbelok.
-import {M4,clamp,lerp,damp,angDiff,smooth,rng,PI} from './core.js';import {JALUR,JP,SKL,HALTE,PLT,HENTI,ARMADA,zS,zU} from './rute.js';import {Actor,meshOf,PALETTE} from './chars.js';import {ANIM} from './anim.js';import {mkPose} from './traffic.js';import {pegang} from './tangan.js';import {sikap} from './gerak.js';import {R_} from './ik.js';import {skinOf,faceOf} from './faces.js';import {Au} from './audio.js';import {rp} from './ui.js';import {cadence} from './anim.js';
+import {M4,clamp,lerp,damp,angDiff,smooth,rng,PI} from './core.js';import {JALUR,JP,SKL,HALTE,PLT,HENTI,ARMADA,zS,zU} from './rute.js';import {Actor,meshOf,PALETTE,tiap} from './chars.js';import {ANIM} from './anim.js';import {mkPose} from './traffic.js';import {pegang} from './tangan.js';import {sikap} from './gerak.js';import {R_} from './ik.js';import {skinOf,faceOf} from './faces.js';import {Au} from './audio.js';import {rp} from './ui.js';import {cadence} from './anim.js';
 const W2=PI/2,acak=a=>a[Math.floor(Math.random()*a.length)],sin=Math.sin,cos=Math.cos;
 // ---------- pose khusus kendaraan ----------
 let SP=null;const supir=()=>SP||(SP={angkot:mkPose({y:-.50,z:-.02,lean:.10,grip:[.165,.635,.36],arah:[.25,.90,.35],siku:[.27,.66,.08],foot:[.12,.06,.50],benda:'setir'}),bus:mkPose({y:-.395,z:-.02,lean:.13,grip:[.20,.88,.36],arah:[.35,.35,.80],siku:[.29,.80,.08],foot:[.14,.05,.46],benda:'setir'})});
@@ -81,7 +81,7 @@ export class Angkutan{
   geserP(d){const z=d.z0+d.k*(.42+.84*smooth(clamp(d.bk)));d.z=z;M4.trs(d.x0,d.y,z,d.yaw,0,0,1,d.m)}
   // HP di tangan penumpang yang sedang main HP
   hpO(o,dc){const a=o.a,m=dc<20&&!a.hide&&(a.anim==='phone'||a.anim==='sitHp'||a.anim==='dudukHp')?a.hpDua?'hpd':'hp':null;if(m===o.hpn)return;if(o.hpp)o.hpp.dead=1;o.hpn=m;o.hpp=m?this.G.pegangkan(a,'d:hp',m):null}
-  gambarA(a,dt,dc){if(a._v===false&&!a._b){a._basi=1;a.t+=dt;return}a.dtt=(a.dtt||0)+dt;const k=dc>24?4:dc>11?2:1;a.nf=(a.nf||0)+1;if(a.nf%k===0){a.animate(Math.min(.2,a.dtt),.9);a.dtt=0}else a.solve();if(dc<10)a.faceTick(dt)}
+  gambarA(a,dt,dc){if(a._v===false&&!a._b){a._basi=1;a.t+=dt;return}a.dtt=(a.dtt||0)+dt;const k=tiap(dc>24?.066:dc>11?.033:0,dt);a.nf=(a.nf||0)+1;if(a.nf%k===0){a.animate(Math.min(.2,a.dtt),.9);a.dtt=0}else a.ikut();if(dc<10)a.faceTick(dt)}
   // mesin keadaan kendaraan
   mesin(b,dt,aku){const G=this.G,d=b.d,P=G.P;b.t+=dt;if(b.st==='jalan'){const e=b.tj;d.tahan=0;if(!e){if(!d.J.tutup)return;this.berikut(b);return}let u=e.s-d.s;if(d.J.tutup&&u<-d.J.L/2)u+=d.J.L;if(u<-3){this.berikut(b);return}const tepi=b.tp==='busway'?0:u<24?Math.max(0,1.72-d.W/2-.30):0;d.lt=tepi;
       if(u<34&&!b.cek){b.cek=1;b.perlu=e.semu||b.tp!=='angkot'||e.id==='h_pangkalan'||aku&&this.minta===b||b.org.some(o=>o.turun<=1&&o.st==='duduk')||this.org.some(o=>o.hal===e.id&&(o.st==='tunggu'||o.st==='datang'))||Math.hypot(e.h.x-P.x,e.h.z-P.z)<7||Math.random()<.35}if(b.cek&&!b.perlu){if(Math.hypot((e.h?.x??1e3)-P.x,(e.h?.z??1e3)-P.z)<7)b.perlu=1;else if(u<12){d.tuju=null;d.lt=0;if(u<-1||u<1){b.cek=0;d.lt=0;b.tj=null;const s=d.s;d.s=e.s+1.5;this.berikut(b);d.s=s}return}}

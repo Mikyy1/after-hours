@@ -1,11 +1,13 @@
 {
-  "versi": "1.0.4",
+  "versi": "1.0.5",
   "native": 1,
   "wajib": false,
   "catatan": [
-    "Berantem lawan geng Reno sekarang benar-benar bisa: pukul, tendang, hindar, dan tangkis semuanya jalan. Sebelumnya tiap gerakan langsung dibatalkan sebelum sempat mengenai lawan",
-    "Tangkis tidak lepas lagi saat jari diangkat dari stik",
-    "Tampilan saat berantem lebih bersih: peta dan tombol yang tidak dipakai disembunyikan",
-    "Gambar lebih ringan: bangunan digambar dari yang terdekat, jadi yang tertutup dinding tidak ikut dihitung. Tampilannya tidak berubah"
+    "Berantem lawan geng Reno sekarang benar-benar bisa: pukul, tendang, hindar, dan tangkis semuanya jalan",
+    "Kualitas Low jauh lebih ringan untuk GPU: hitungan cahaya bangunan dan warna akhir dipersingkat, tampilannya tetap sama",
+    "Bangunan digambar dari yang terdekat, jadi yang tertutup dinding tidak ikut dihitung (semua kualitas)",
+    "Langit lebih ringan di semua kualitas, dengan gambar yang sama persis",
+    "Gerakan orang dihitung lebih hemat di layar 120 Hz",
+    "Ukur per bagian punya pembanding baru: cahaya dan urutan gambar versi sebelumnya"
   ]
 }

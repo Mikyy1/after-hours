@@ -145,6 +145,83 @@ void main(){
  float em=floor(aB.w*255.+.5);if(uDyn.x>.5){vB=uDyn.yz;vLm=vec2(1.);vLv=1.;vE=em>127.?uT.z*(em-127.)/42.:em/38.*uDyn.w;}
  else{int g=int(aB.z*255.+.5);float lv=uLamps[g>>2][g&3];vLv=lv;vB=vec2(aB.x*aB.x,aB.y*aB.y*lv);vLm=aL;vE=em>127.?uT.z*(em-127.)/42.:em/38.*(g>0?lv:1.);}
  vec3 sn=w.xyz+normalize(n)*.03;vS0=(uS0*vec4(sn,1.)).xyz*.5+.5;vS1=(uS1*vec4(sn+normalize(n)*.12,1.)).xyz*.5+.5;vS0.z-=.0005;vS1.z-=.0012;gl_Position=uVP*w;}`;
+// ---------- bangunan versi ringan, untuk Low ----------
+// Cahaya dan bahannya sama dengan WFS tanpa normal map, tetapi: dihitung 16 bit (GPU Mali mengerjakan dua sekaligus), pencahayaannya sudah dikalikan
+// pajanan di uniform, sudut pantul dan kilau matahari memakai bentuk yang lebih pendek, pow/exp kabut diganti pecahan yang pas (galat paling besar 0,0025),
+// dan urusan basah hanya ada di varian BASAH. vF: lapisan (-1 atlas, -2 logam mengilap, -3 cermin), lampu, pantulan dasar, logam
+const WVR=`
+layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aU;layout(location=4)in vec4 aB;layout(location=5)in vec2 aL;
+uniform mat4 uVP,uS0;
+#if INST
+layout(std140)uniform Benda{vec4 uOb[1020];};uniform int uBase;
+#endif
+uniform vec4 uLamps[16],uMat[32];uniform vec4 uT;uniform float uEx;
+out vec3 vW,vS0;out mediump vec3 vN,vC,vB;out vec2 vUv,vLm;flat out mediump vec4 vF;
+void main(){
+#if INST
+ int bi=(uBase+gl_InstanceID)*5;mat4 M=transpose(mat4(uOb[bi],uOb[bi+1],uOb[bi+2],vec4(0,0,0,1)));vec4 dy=uOb[bi+3],ti=uOb[bi+4],w=M*vec4(aP,1.);
+#else
+ vec4 w=vec4(aP,1.);
+#endif
+ if(aN.w>0.){float k=aN.w*uT.y;w.x+=(sin(uT.x*1.7+w.z*.6+w.x*.3)+.5*sin(uT.x*3.1+w.x*1.3))*.09*k;w.z+=cos(uT.x*1.3+w.x*.5)*.07*k;w.y+=sin(uT.x*2.1+w.x+w.z)*.03*k;}
+ else if(aN.w<0.){float k=-aN.w;float q=uT.x*4.-k*9.;w.z+=sin(q)*.22*k;w.y+=cos(q*.7)*.06*k-k*k*.18;}
+#if INST
+ vec3 n=normalize(mat3(M)*aN.xyz);
+#else
+ vec3 n=normalize(aN.xyz);
+#endif
+ float l=floor(aC.a*255.+.5),em=floor(aB.w*255.+.5);vN=n;vW=w.xyz;vC=aC.rgb*aC.rgb*(l>239.?1.:l==16.?5.2:4.);vUv=(l>249.||l==236.)?aU/32767.:aU/256.;
+ vec4 mt=uMat[int(min(l,31.))];vF=l>249.?vec4(-1.,1.,.024,0.):l>241.5?vec4(-3.,1.,.04,0.):l>239.?vec4(-2.,1.,.04,0.):vec4(min(l,31.),1.,mt.z*.04,mt.x);
+#if INST
+ vC*=ti.rgb;if(dy.x>.5){vB=vec3(dy.yz,(em>127.?uT.z*(em-127.)/42.:em/38.*dy.w)*uEx);vLm=vec2(1.);}else
+#endif
+ {int g=int(aB.z*255.+.5);float lv=uLamps[g>>2][g&3];vF.y=lv;vB=vec3(aB.x*aB.x,aB.y*aB.y*lv,(em>127.?uT.z*(em-127.)/42.:em/38.*(g>0?lv:1.))*uEx);vLm=aL;}
+ vS0=(uS0*vec4(w.xyz+n*.03,1.)).xyz*.5+.5;vS0.z-=.0005;gl_Position=uVP*w;}`;
+const WFR=`
+precision mediump float;
+in highp vec3 vW,vS0;in vec3 vN,vC,vB;in highp vec2 vUv,vLm;flat in vec4 vF;out vec4 o;
+uniform mediump sampler2DShadow uSh0,uSh1;uniform sampler2DArray uTex;uniform sampler2D uAtlas,uLm,uCer;
+uniform highp vec3 uEye;uniform highp mat4 uS1;uniform highp float uKb;uniform vec3 uSun,uCm,uCg,uCs,uCl,uCf,uCd,uE0,uE1,uE2,uKc;
+#if CER
+uniform highp vec4 uCn;uniform highp vec4 uCk;
+#endif
+#if BASAH
+uniform highp vec4 uWet;
+vec2 riak(highp vec2 p,highp float t){vec2 r=vec2(0);for(int k=0;k<2;k++){highp vec2 q=p*(k==0?2.6:3.7)+float(k)*7.3,g=floor(q);vec2 f=vec2(q-g)-.5;highp float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);float u=fract(t*1.15+h);f-=(vec2(fract(h*17.3),fract(h*91.7))-.5)*.5;float l=length(f)+1e-3,w=l-u*.42;r+=f/l*sin(w*62.)*smoothstep(.07,0.,abs(w))*(1.-u);}return r;}
+#endif
+void main(){
+ highp vec3 q=uEye-vW;highp float d2=dot(q,q),iv=inversesqrt(d2);vec3 N=vN;float x=min(d2*iv*uKb,1.6);
+ vec2 l=texture(uLm,vLm).rg,bk=vLm.x<.9995?l*l*vec2(1.,vF.y):vB.xy;
+ // bahan
+ vec3 al=vC;float ro=.75,re=vF.z;
+ if(vF.x>-.5){vec4 t=texture(uTex,vec3(vUv,vF.x));al*=t.rgb*t.rgb;ro=t.a;}else if(vF.x>-1.5){vec3 t=texture(uAtlas,vUv).rgb;al*=t*t;}else ro=.06;
+#if BASAH
+ // basah: warna menggelap dan permukaan licin
+ if(vF.x>-1.5&&vLm.x<.9995){float up=N.y,ba=uWet.x*(up>.5?smoothstep(.20,.62,bk.x):smoothstep(.035,.20,bk.x));if(up>.5){float se=vF.x==4.||vF.x==12.?.55:1.;al*=1.-.44*ba;ro=mix(ro,.34/se,ba*.8*se);re=mix(re,.042,ba);if(uWet.y>.02&&d2<576.){vec2 rk=riak(vW.xz,uWet.w)*(uWet.y*.10*ba*smoothstep(24.,10.,d2*iv));N=normalize(N+vec3(rk.x,0.,rk.y));}}else{al*=1.-.24*ba;ro=mix(ro,.42,ba*.55);}}
+#endif
+ // matahari, langit, dan lampu
+ float nl=dot(N,uSun),s=0.;
+ if(nl>0.){highp vec3 a=vS0;highp vec2 e=abs(a.xy-.5);if(max(e.x,e.y)<.485&&a.z<1.)s=texture(uSh0,a);else{a=(uS1*vec4(vW+N*.15,1.)).xyz*.5+.5;a.z-=.0012;e=abs(a.xy-.5);s=max(e.x,e.y)<.5&&a.z<1.?texture(uSh1,a):1.;}s*=nl;}
+ vec3 D=uCm*s,A=(uCg+uCs*(N.y*.5+.5))*bk.x+uCl*bk.y,c=al*((A+D+uKc)*(1.-vF.w)+vB.z);
+ // permukaan kasar (tembok, aspal, genteng, tanah): kilaunya rata ke semua arah, jadi cukup angka tetap. Sisanya: pantulan langit menurut arah dan kilau matahari
+ if(ro>.7)c+=(A+D)*.0145;
+ else{vec3 V=vec3(q*iv);N*=inversesqrt(dot(N,N));float nw=dot(N,V),nv=clamp(nw,0.,1.),vs=dot(V,uSun),Ry=2.*nv*N.y-V.y,h=1.-ro,a=min(h*h,exp2(-9.28*nv))*h+.0425-.0275*ro;vec3 f=mix(vec3(re),al,vF.w),e=uE0+uE1*clamp(Ry*1.4,0.,1.);
+  e=mix(uE2,e,smoothstep(-.18,.12,Ry))*bk.x+uCl*(bk.y*(.32+.2*Ry));c+=e*(f*(1.04-.572*ro-1.04*a)+(1.04*a+.022*ro-.04))*mix(clamp(max(bk.x*bk.x*1.7,bk.y*1.2),0.,1.),1.,vF.w*.5);
+  if(s>0.){/* kilau kecil di cat dan logam butuh 32 bit */highp float r=ro,t=max(r*r,.003),nh=max(nw+dot(N,uSun),0.);t*=t;highp float u=nh*nh/(2.002+2.*vs)*(t-1.)+1.;c+=D*f*min(t/(u*u*max(.1,.5+.5*vs)*(r*4.+2.)),60.);}
+  if(vF.x<-1.5){
+#if CER
+   // cermin yang sedang dipantulkan: ambil gambar pantulannya di titik layar yang sama
+   if(vF.x<-2.5&&uCk.z>.5&&dot(N,vec3(uCn.xyz))>.95&&abs(dot(vW,uCn.xyz)-uCn.w)<.04){o=vec4(texture(uCer,gl_FragCoord.xy*uCk.xy).rgb*vC,1.);return;}
+#endif
+   if(vF.x<-2.5){float gm=fract((vW.x+vW.z)*.75+vW.y*.62-dot(uEye.xz,vec2(.11)));c=mix(vec3(.17,.155,.14),vec3(.60,.61,.59),smoothstep(-.30,.42,Ry))*A*vC+e*.30+(smoothstep(.10,.16,gm)-smoothstep(.26,.32,gm)+.5*(smoothstep(.36,.39,gm)-smoothstep(.43,.46,gm)))*.10*A;}else c=e*vC*1.35;}}
+ // kabut; di dalam ruangan jaraknya terlalu dekat untuk kelihatan
+ if(x>.03){float y=max(-dot(q,uSun)*iv,0.),k=x*(.16+1.0944*x)/(1.+.05575*x+.92788*x*x)*(1.-.42*clamp(vW.y*.010526,0.,1.));y*=y;y*=y*y;c=mix(c,uCf+uCd*y,k);}
+#if HDR
+ o=vec4(c,1.);
+#else
+ o=vec4(sqrt(c/(1.+c)),1.);
+#endif
+}`;
 // ---------- daun & rumput instanced ----------
 const IVS=`
 layout(location=0)in vec3 iP;layout(location=1)in vec4 iN;layout(location=2)in vec4 iC;layout(location=3)in vec4 iS;
@@ -290,14 +367,15 @@ const SKV=`out vec2 v;void main(){v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.
 const SKF=`in vec2 v;out vec4 o;uniform mat4 uInv;uniform vec3 uSun,uTop,uHor,uSunC,uFogS;uniform vec4 uT;uniform float uExp;uniform sampler2D uNoise;
 float ns(vec2 p){return texture(uNoise,p).r;}float cl(vec2 p){return ns(p*.21+uT.x*.0004)*.68+texture(uNoise,p*.83-uT.x*.0007).g*.24+texture(uNoise,p*2.3).g*.1;}
 float h1(float n){return fract(sin(n)*43758.5);}
-void main(){vec4 q=uInv*vec4(v,1.,1.);vec3 d=normalize(q.xyz/q.w);float y=max(d.y,0.);float sd=max(dot(d,uSun),0.);vec3 c=mix(uHor,uTop,1.-exp(-y*3.1));c=mix(c,uHor*1.06+uFogS*.35,exp(-y*9.)*.5);c+=uFogS*(pow(sd,5.)*.45*(1.-y)+pow(sd,40.)*.35);
- if(uSun.y>-.05)c+=uSunC*(smoothstep(.99935,.9997,sd)*14.+pow(sd,420.)*.8);float n=uT.z;
+void main(){vec4 q=uInv*vec4(v,1.,1.);vec3 d=normalize(q.xyz/q.w);float y=max(d.y,0.);float sd=max(dot(d,uSun),0.);vec3 c=mix(uHor,uTop,1.-exp(-y*3.1));c=mix(c,uHor*1.06+uFogS*.35,exp(-y*9.)*.5);{float s2=sd*sd,s4=s2*s2,s8=s4*s4,s32=s8*s8;s32*=s32;c+=uFogS*(s4*sd*.45*(1.-y)+s32*s8*.35);}
+ if(uSun.y>-.05&&sd>.96)c+=uSunC*(smoothstep(.99935,.9997,sd)*14.+pow(sd,420.)*.8);float n=uT.z;
  if(n>.05&&d.y>0.){vec2 g=floor(d.xz/(d.y+.3)*90.);vec2 fq=fract(d.xz/(d.y+.3)*90.)-.5;float r=h1(dot(g,vec2(12.98,78.2)));fq+=vec2(h1(r*91.)-.5,h1(r*37.)-.5)*.6;c+=vec3(.9,.95,1.)*step(.985,r)*n*(.6+.4*sin(uT.x*2.+r*400.))*smoothstep(.16,.02,length(fq))*(.25+1.2*h1(r*311.));vec3 md=normalize(vec3(-.5,.62,-.35));float m=dot(d,md);vec2 mu=(d-md*m).xy*28.;c+=vec3(1.,.97,.88)*smoothstep(.9991,.99925,m)*n*(1.1+.5*(ns(mu*.1)-.5));c+=vec3(.3,.35,.5)*pow(max(m,0.),70.)*n*.25;}
  if(d.y>.012){vec2 p=d.xz/(d.y+.1)*.55;float a=cl(p);float k=smoothstep(.47-uT.w,.70-uT.w,a);if(k>0.){float b=cl(p+uSun.xz*.10);float lt=clamp(.62+(a-b)*4.2,0.,1.25);vec3 ck=mix(uTop*.42+uHor*.42,uSunC*.30+uHor*.62,mix(lt,.35+.6*a+(a-b)*2.2,clamp(uT.w*2.,0.,1.)))*(1.-.22*k)+uFogS*pow(sd,8.)*.9*(1.-k*.6);c=mix(c,ck,k*.92*smoothstep(.012,.16,d.y));}}
- float az=atan(d.x,-d.z);float hz=texture(uNoise,vec2(az*.9,.31)).g*.02+texture(uNoise,vec2(az*3.1,.7)).g*.008;
+ // siluet kota dan bukit: tingginya tidak pernah lewat dari 0,062, jadi langit di atasnya tidak perlu menghitungnya
+ if(d.y<.065){float az=atan(d.x,-d.z);float hz=texture(uNoise,vec2(az*.9,.31)).g*.02+texture(uNoise,vec2(az*3.1,.7)).g*.008;
  float far=.012+hz;far=max(far,.046*pow(max(0.,1.-abs(az-2.6)*1.3),1.1)-.01+hz*.9);far=max(far,.034*pow(max(0.,1.-abs(az-1.9)*1.5),1.)-.008+hz*.8);
  float rg=texture(uNoise,vec2(az*5.,d.y*9.)).g;vec3 m1=mix(uHor,uTop*.5+vec3(.02,.05,.06)*uSunC.g,.42+.16*rg);c=mix(c,mix(m1,uHor,exp(-max(d.y,0.)*26.)*.6),smoothstep(0.,.002,far-d.y)*.55);
- float nr=.012+texture(uNoise,vec2(az*2.2,.11)).g*.03+texture(uNoise,vec2(az*11.,.5)).g*.009;c=mix(c,mix(uHor*.80,uTop*.4,.25),smoothstep(0.,.002,nr*.8-d.y)*.6);
+ float nr=.012+texture(uNoise,vec2(az*2.2,.11)).g*.03+texture(uNoise,vec2(az*11.,.5)).g*.009;c=mix(c,mix(uHor*.80,uTop*.4,.25),smoothstep(0.,.002,nr*.8-d.y)*.6);}
 #if ENC
  o=vec4(sqrt(clamp(c*.25,0.,1.)),1.);
 #elif HDR
@@ -372,6 +450,14 @@ void main(){vec3 c=DE(texture(uS,v).rgb);
  c*=uTn;c=tm(c);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));
  // grading: bayangan sedikit dingin, sorot hangat, saturasi terkendali
  c=mix(vec3(l),c,uG.x);c+=mix(vec3(-.006,.0,.012),vec3(.010,.004,-.010),smoothstep(.12,.85,l))*uG.w;c=mix(c,c*c*(3.-2.*c),.30);vec2 q=v-.5;c*=1.-dot(q,q)*uG.z;c+=(texelFetch(uNoise,ivec2(gl_FragCoord.xy)&255,0).b-.5)/255.*1.5;o=vec4(c,1.);}`;
+// Low: urutan yang sama dengan FIN, 16 bit. Kurva film dan pangkat 1/2,2 digabung jadi satu pecahan dari akar warna (galat paling besar 0,0022)
+const FNR=`precision mediump float;in highp vec2 v;out vec4 o;uniform mediump sampler2D uS;uniform sampler2D uNoise;uniform vec4 uG;uniform vec3 uTn;
+void main(){vec3 c=texture(uS,v).rgb;
+#if !HDR
+ c=min(c*c,.995);c/=1.-c;
+#endif
+ vec3 t=sqrt(max(c*uTn,0.));c=min(t*(.019763+t*(.033684+t*.996658))/(.017292+t*(.218088+t*(t-.032696))),1.);float l=dot(c,vec3(.3,.59,.11));
+ c=mix(vec3(l),c,uG.x)+mix(vec3(-.006,.0,.012),vec3(.010,.004,-.010),smoothstep(.12,.85,l))*uG.w;c*=.7+c*(.9-.6*c);vec2 q=v-.5;c*=1.-dot(q,q)*uG.z;o=vec4(c+(texelFetch(uNoise,ivec2(gl_FragCoord.xy)&255,0).b-.5)*.00588,1.);}`;
 // ---------- minimap: digambar langsung oleh GPU di kanvas game, tanpa kanvas 2D terpisah ----------
 const PAV=`uniform vec4 uR;out vec2 v;void main(){vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;v=c;gl_Position=vec4(uR.xy+c*uR.zw,0.,1.);}`;
 // uK: pusat dunia, meter per jari-jari, cy; uW: cos, sin, lantai atas, piksel jari-jari
@@ -383,8 +469,8 @@ const PCV=`layout(location=0)in vec4 iA;layout(location=1)in vec4 iB;uniform vec
 const PCF=`in vec2 v;flat in vec4 vB;out vec4 o;uniform sampler2D uIk;void main(){vec4 t=texture(uIk,v);o=vec4(t.rgb*vB.yzw,t.a);if(o.a<.01)discard;}`;
 // per lapisan: logam, kuat normal, kuat pantul, variasi makro
 export const MAT=(()=>{const m=new Float32Array(128);for(let i=0;i<32;i++)m.set([0,.6,1,.07],i*4);const S=(i,...v)=>m.set(v,i*4);S(0,0,.18,1,.04);S(1,0,.7,1.05,.06);S(2,0,.20,.6,.06);S(3,0,.4,.9,.05);S(4,0,.9,.4,.22);S(5,0,.8,.7,.15);S(6,0,.9,.6,.13);S(7,0,1,.6,.18);S(8,0,.8,.6,.14);S(9,.75,.8,1,.08);S(10,0,.7,.5,.1);S(12,0,.8,.35,.2);S(13,0,.8,1.05,.04);S(14,0,.45,.7,.13);S(15,0,.4,.7,.05);S(16,0,.45,.45,.04);S(17,0,.35,1.05,.05);S(20,0,.9,1.4,.1);S(21,0,1,.4,.1);S(22,0,.6,1.05,.06);S(28,.85,.35,1,.04);S(29,0,.5,.7,.09);S(31,0,.3,1,.03);return m})();
-const NO=112,NJ=40;const KS={},BIT={INST:1,ENC:2,ALPHA:4,DEPTH:8,FACE:16,HAIR:32,AO:64,BLOOM:128,SHARP:256,DOF:512};const NOL=[0,0,0];const PCM={CER:0,REFL:0,NM:0,PCF:0},PCMI={...PCM,INST:1};const ZS=new Float32Array(4),ZB=new Float32Array(16);const JAUH=new Float32Array([0,0,0,0,0,0,0,0,0,0,0,0,9,9,9,1]);
-const dekat=(a,b)=>a.u-b.u;const gl2x=(gl,e)=>{gl.deleteTexture(e.t);gl.deleteFramebuffer(e.f)};
+const NO=112,NJ=40;const KS={},BIT={INST:1,ENC:2,ALPHA:4,DEPTH:8,FACE:16,HAIR:32,AO:64,BLOOM:128,SHARP:256,DOF:512,BASAH:1024};const NOL=[0,0,0];const PCM={CER:0,REFL:0,NM:0,PCF:0},PCMI={...PCM,INST:1};const ZS=new Float32Array(4),ZB=new Float32Array(16);const JAUH=new Float32Array([0,0,0,0,0,0,0,0,0,0,0,0,9,9,9,1]);
+const dekat=(a,b)=>a.u-b.u;const RGN=[{},{INST:1},{BASAH:1},{BASAH:1,INST:1}];const gl2x=(gl,e)=>{gl.deleteTexture(e.t);gl.deleteFramebuffer(e.f)};
 export class Gfx{
   constructor(cv,opt={}){this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:!!opt.keep});if(!gl)throw Error('WebGL2 tidak tersedia');this.aniso=gl.getExtension('EXT_texture_filter_anisotropic');this.hdr=gl.getExtension('EXT_color_buffer_float')?1:0;gl.getExtension('OES_texture_float_linear');this.maxS=gl.getParameter(gl.MAX_SAMPLES);
     this.empty=gl.createVertexArray();this.lamps=new Float32Array(64).fill(1);this.lamps[0]=0;this.I=M4.id();this.shK=this.shF='';this.stats={};this.exp=1;this.sh=[];this.pc={};this.tier='medium';this.Q={...TIER.medium};this.rt=null;this.dyn=1;this.kR=this.kJ=this.kU=this.kB=this.kA=1;this.kO=0;this.fr=0;this.look={sat:.97,bloom:.060,vig:.50,tone:1,tint:[1,1,1]};this.bb=gl.createBuffer();this.bv=gl.createVertexArray();gl.bindVertexArray(this.bv);gl.bindBuffer(gl.ARRAY_BUFFER,this.bb);gl.bufferData(gl.ARRAY_BUFFER,64*16,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(0,1);gl.bindVertexArray(null);this.ba=new Float32Array(64*4);this.md=gl.getExtension('WEBGL_multi_draw');this.kp=gl.getExtension('KHR_parallel_shader_compile');this.mc=new Int32Array(1024);this.mo=new Int32Array(1024);
@@ -392,16 +478,21 @@ export class Gfx{
     this.uF=new Float32Array(NO*512);this.oF=new Float32Array(4096*4);this.jF=new Float32Array(NJ*384);this.ub=[0,1,2].map(()=>[this.uF,this.oF,this.jF].map(a=>{const b=gl.createBuffer();gl.bindBuffer(gl.UNIFORM_BUFFER,b);gl.bufferData(gl.UNIFORM_BUFFER,a.byteLength,gl.DYNAMIC_DRAW);return b}));this.gm=new Map();this.rts=new Map();this.jb=[null,null];this.ui=0;this.pq=new Map()}
   // program dikompilasi sesuai kebutuhan kualitas, lalu disimpan
   P(name,v,f,D=KS){let b=0;for(const a in D)b+=a==='SMP'?D.SMP*4096:a==='PCF'||a==='NM'||a==='REFL'?2048:D[a]?BIT[a]:0;const m=this.pq.get(name)||(this.pq.set(name,new Map()),this.pq.get(name)),c=m.get(b);if(c)return c;const k=this.kunci(name,D),p=this.pc[k],r=p?p.p?p:this.selesai(k,p):this.selesai(k,this.pc[k]=this.mulai(name,v,f,D));m.set(b,r);return r}
-  def(D){const Q=this.Q;return{NM:Q.nm,PCF:Q.pcf,REFL:Q.refl,HDR:this.hdr,ENC:0,ALPHA:0,DEPTH:0,FACE:0,HAIR:0,INST:0,CER:1,...D}}
+  def(D){const Q=this.Q;return{NM:Q.nm,PCF:Q.pcf,REFL:Q.refl,HDR:this.hdr,ENC:0,ALPHA:0,DEPTH:0,FACE:0,HAIR:0,INST:0,BASAH:0,CER:1,...D}}
   kunci(name,D){const d=this.def(D);let k=name;for(const a in d)k+='|'+a+d[a];return k}
   mulai(name,v,f,D){const gl=this.gl,h=HEAD+Object.entries(this.def(D)).map(([a,b])=>`#define ${a} ${b}\n`).join(''),pr=gl.createProgram(),sh=[];for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,h+s);gl.compileShader(o);gl.attachShader(pr,o);sh.push(o)}gl.linkProgram(pr);return{t:pr,sh,name}}
   selesai(k,w){const gl=this.gl,pr=w.t;if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){for(const o of w.sh)if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(w.name+': '+gl.getShaderInfoLog(o));throw Error(w.name+' link: '+gl.getProgramInfoLog(pr))}for(const o of w.sh)gl.deleteShader(o);const u={};for(let i=0,n=gl.getProgramParameter(pr,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(pr,i),l=gl.getUniformLocation(pr,a.name);if(l)u[a.name.replace('[0]','')]=l}gl.useProgram(pr);for(const[n,i]of[['uTex',0],['uAtlas',1],['uSkin',2],['uSh0',3],['uSh1',4],['uNm',5],['uLm',6],['uLeaf',7],['uHair',8],['uNoise',9],['uEnv',10],['uS',11],['uAo',12],['uBl',13],['uD',14],['uCloth',17],['uClothN',16],['uWn',20],['uAus',18],['uAtap',19],['uDf',15],['uPeta',21],['uPeta2',22],['uIk',23],['uCer',24]])if(u[n])gl.uniform1i(u[n],i);if(u.uMat)gl.uniform4fv(u.uMat,MAT);for(const[n,i]of[['Orang',0],['Benda',1],['Jari',2]]){const b=gl.getUniformBlockIndex(pr,n);if(b!==gl.INVALID_INDEX)gl.uniformBlockBinding(pr,b,i)}return this.pc[k]={p:pr,u}}
   // semua varian shader yang mungkin dipakai disiapkan di layar muat (dikompilasi paralel), supaya tidak ada jeda saat hujan, dialog, atau malam pertama kali muncul
-  daftar(){const Q=this.Q,W=LIGHT+WFS,C=LIGHT+CFS,bl=+!!Q.bloom,ao=+!!Q.ssao,sp=+(Q.nm>0);return[['dunia',WVS,W],['dunia',WVS,W,{INST:1}],['alfa',WVS,W,{ALPHA:1}],['daun',IVS,LIGHT+IFS],['kar_body',CVS,C],['kar_head',CVS,C,{FACE:1}],['kar_hair',CVS,C,{HAIR:1}],['kard',CVS,CHD,{DEPTH:1}],['dalam',DVS,DFS,{DEPTH:1}],['dalam',DVS,DFS,{DEPTH:1,INST:1}],['langit',SKV,SKF],['tapak',BVS,BFS,{}],['hujan',RVS,RFS,{DEPTH:0}],['percik',PVS,RFS,{DEPTH:1}],['akhir',QV,FIN,{AO:ao,BLOOM:bl,SHARP:sp,DOF:0}],['akhir',QV,FIN,{AO:0,BLOOM:bl,SHARP:sp,DOF:0}],...(Q.leaf>.5?[['daunD',IVS,IDF,{DEPTH:1}]]:[]),...(Q.dof?[['dof',QV,DFF,{SMP:Q.dof}],['akhir',QV,FIN,{AO:ao,BLOOM:bl,SHARP:sp,DOF:1}],...(ao?[['akhir',QV,FIN,{AO:0,BLOOM:bl,SHARP:sp,DOF:1}]]:[])]:[]),...(bl?[['blurT',QV,BDF],['blurN',QV,BUF]]:[]),...(ao?[['ao',QV,AOF,{SMP:Q.ssao>1?12:7}],['aob',QV,ABF]]:[]),...(Q.refl?[['dunia',WVS,W,{ENC:1,REFL:0,NM:0,PCF:0}],['langit',SKV,SKF,{ENC:1}]]:[]),['petaA',PAV,PAF],['petaB',PBV,PBF],['petaC',PCV,PCF],['dunia',WVS,W,PCM],['dunia',WVS,W,{...PCM,INST:1}]]}
-  async hangat(){const gl=this.gl,L=this.daftar(),W=[];for(const[n,v,f,D={}]of L){const k=this.kunci(n,D);if(!this.pc[k]){this.pc[k]=this.mulai(n,v,f,D);W.push(k)}}for(const k of W){const w=this.pc[k];if(w.p)continue;if(this.kp)for(let i=0;i<400&&!gl.getProgramParameter(w.t,this.kp.COMPLETION_STATUS_KHR);i++)await new Promise(r=>setTimeout(r,12));if(!this.pc[k].p)this.selesai(k,w)}}
+  daftar(){const Q=this.Q,W=LIGHT+WFS,C=LIGHT+CFS,bl=+!!Q.bloom,ao=+!!Q.ssao,sp=+(Q.nm>0);return[['dunia',WVS,W],['dunia',WVS,W,{INST:1}],['alfa',WVS,W,{ALPHA:1}],['daun',IVS,LIGHT+IFS],['kar_body',CVS,C],['kar_head',CVS,C,{FACE:1}],['kar_hair',CVS,C,{HAIR:1}],['kard',CVS,CHD,{DEPTH:1}],['dalam',DVS,DFS,{DEPTH:1}],['dalam',DVS,DFS,{DEPTH:1,INST:1}],['langit',SKV,SKF],['tapak',BVS,BFS,{}],['hujan',RVS,RFS,{DEPTH:0}],['percik',PVS,RFS,{DEPTH:1}],['akhir',QV,FIN,{AO:ao,BLOOM:bl,SHARP:sp,DOF:0}],['akhir',QV,FIN,{AO:0,BLOOM:bl,SHARP:sp,DOF:0}],...(Q.leaf>.5?[['daunD',IVS,IDF,{DEPTH:1}]]:[]),...(Q.dof?[['dof',QV,DFF,{SMP:Q.dof}],['akhir',QV,FIN,{AO:ao,BLOOM:bl,SHARP:sp,DOF:1}],...(ao?[['akhir',QV,FIN,{AO:0,BLOOM:bl,SHARP:sp,DOF:1}]]:[])]:[]),...(bl?[['blurT',QV,BDF],['blurN',QV,BUF]]:[]),...(ao?[['ao',QV,AOF,{SMP:Q.ssao>1?12:7}],['aob',QV,ABF]]:[]),...(Q.refl?[['dunia',WVS,W,{ENC:1,REFL:0,NM:0,PCF:0}],['langit',SKV,SKF,{ENC:1}]]:[]),...(Q.nm?[]:[...RGN.map(D=>['ringan',WVR,WFR,D]),['akhirR',QV,FNR]]),['petaA',PAV,PAF],['petaB',PBV,PBF],['petaC',PCV,PCF],['dunia',WVS,W,PCM],['dunia',WVS,W,{...PCM,INST:1}]]}
+  async hangat(){const gl=this.gl,L=this.daftar(),W=[];for(const[n,v,f,D={}]of L){const k=this.kunci(n,D);if(!this.pc[k]){this.pc[k]=this.mulai(n,v,f,D);W.push(k)}}for(const k of W){const w=this.pc[k];if(w.p)continue;if(this.kp)for(let i=0;i<400&&!gl.getProgramParameter(w.t,this.kp.COMPLETION_STATUS_KHR);i++)await new Promise(r=>setTimeout(r,12));if(!this.pc[k].p)try{this.selesai(k,w)}catch(e){/* program ringan yang ditolak mesin gambar HP tertentu tidak boleh menggagalkan game: pakai yang lama */if(!/^(ringan|akhirR)\|/.test(k))throw e;console.warn('Program ringan ditolak, memakai yang lama:',e.message);this.lama=1}}}
+  bisaRingan(){if(this.lama||this.siapR)return!this.lama;try{for(const D of RGN)this.P('ringan',WVR,WFR,D);this.P('akhirR',QV,FNR);this.siapR=1}catch(e){console.warn('Program ringan ditolak, memakai yang lama:',e.message);this.lama=1}return!this.lama}
+  // bangunan di Low: program ringan. Uniform warnanya sudah dikalikan pajanan, jadi shadernya tidak perlu mengalikan lagi
+  ringan(inst,cam){const gl=this.gl,E=this.env,x=this.exp,w=E.wet||NOL,p=this.P('ringan',WVR,WFR,RGN[(w[0]>.01?2:0)+inst]),u=p.u,k=(n,a,m,b,j)=>gl.uniform3f(u[n],a[0]*m+(b?b[0]*j:0),a[1]*m+(b?b[1]*j:0),a[2]*m+(b?b[2]*j:0));gl.useProgram(p.p);gl.uniformMatrix4fv(u.uVP,false,cam.vp);gl.uniformMatrix4fv(u.uS0,false,this.S0);gl.uniformMatrix4fv(u.uS1,false,this.S1);gl.uniform3fv(u.uEye,cam.eye);gl.uniform3fv(u.uSun,E.sun);gl.uniform1f(u.uKb,E.fog*(cam.haze||1));gl.uniform1f(u.uEx,x);gl.uniform4fv(u.uLamps,this.lamps);gl.uniform4f(u.uT,this.time,E.wind,E.night,0);
+    k('uCm',E.sunC,x);k('uCg',E.gnd,x);k('uCs',E.sky,x,E.gnd,-x);k('uCl',E.lamp,x);k('uCf',E.fogC,x);k('uCd',E.fogS,1.1*x,E.fogC,-.22*x);k('uE0',E.fogC,1.05*x);k('uE1',E.sky,1.25*x,E.fogC,-1.05*x);k('uE2',E.gnd,.8*x);gl.uniform3f(u.uKc,.007*x,.0075*x,.0095*x);
+    if(u.uWet)gl.uniform4f(u.uWet,w[0],w[1],w[2],this.time%600);if(u.uCk){const c=this.cer;gl.uniform4f(u.uCk,1/this.W,1/this.H,c?1:0,0);if(c)gl.uniform4f(u.uCn,c.m[3],c.m[4],c.m[5],c.d)}return p}
   get pw(){return this.P('dunia',WVS,LIGHT+WFS)}get pwi(){return this.P('dunia',WVS,LIGHT+WFS,{INST:1})}get pa(){return this.P('alfa',WVS,LIGHT+WFS,{ALPHA:1})}get pi(){return this.P('daun',IVS,LIGHT+IFS)}
-  setTier(t,extra={}){const o=this.Q;this.tier=t;this.Q={...TIER[t],...extra};if(!this.sh[0]||this.sh[0].z!==this.Q.sh)this.setShadow(this.Q.sh);if(this.Q.refl&&(!this.env3||this.env3.n!==this.Q.cube)){if(this.env3){gl2x(this.gl,this.env3)}this.mkEnv()}this.buangRT();this.pq.clear();this.shK=this.shF='';this.jb=[null,null];return o.tex!==this.Q.tex||o.nm!==this.Q.nm}
-  setShadow(n){const gl=this.gl;const far=Math.min(2048,Math.round(n*1.34));for(const s of[...this.sh,...(this.sb||[])]){gl.deleteTexture(s.t);gl.deleteFramebuffer(s.f)}[this.sh,this.sb]=(L=>[L.slice(0,3),L.slice(3)])([n,n,far,n,far].map(z=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,z,z);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);return{t,f,z}}));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+  setTier(t,extra={}){const o=this.Q;this.tier=t;this.Q={...TIER[t],...extra};if(!this.sh[0]||this.sh[0].z!==this.Q.sh||this.sh16!==!this.Q.pcf){this.sh16=!this.Q.pcf;this.setShadow(this.Q.sh)}if(this.Q.refl&&(!this.env3||this.env3.n!==this.Q.cube)){if(this.env3){gl2x(this.gl,this.env3)}this.mkEnv()}this.buangRT();this.pq.clear();this.siapR=0;this.shK=this.shF='';this.jb=[null,null];return o.tex!==this.Q.tex||o.nm!==this.Q.nm}
+  setShadow(n){const gl=this.gl;const far=Math.min(2048,Math.round(n*1.34));for(const s of[...this.sh,...(this.sb||[])]){gl.deleteTexture(s.t);gl.deleteFramebuffer(s.f)}[this.sh,this.sb]=(L=>[L.slice(0,3),L.slice(3)])([n,n,far,n,far].map(z=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,t);/* Low: 16 bit cukup (langkahnya 2,7 mm, batas aman bayangan 9 cm) dan menyalinnya tiap frame dua kali lebih ringan */gl.texStorage2D(gl.TEXTURE_2D,1,this.Q.pcf?gl.DEPTH_COMPONENT24:gl.DEPTH_COMPONENT16,z,z);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);return{t,f,z}}));gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   mkEnv(){const gl=this.gl,n=this.Q.cube||64,t=gl.createTexture();gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_CUBE_MAP,t);gl.texStorage2D(gl.TEXTURE_CUBE_MAP,Math.log2(n)+1,gl.RGBA8,n,n);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const f=gl.createFramebuffer(),d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,n,n);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.env3={t,f,n,face:0,all:1,p:[0,0,0]}}
   // target gambar: MSAA -> resolve -> pascaproses. Resolusi adaptif cukup mengganti ukuran di sini
   // satu anak tangga mutu dari laju.js (TANGGA): resolusi, ambang rincian, jarak, kepadatan daun, bayangan bergerak, rincian orang, bayangan sudut
@@ -460,7 +551,7 @@ export class Gfx{
       for(const c of L){if(c.tanpaKepala&&part!=='body'&&!mir)continue;const g0=c.mesh.lod[c.lodI][part];if(!g0)continue;this.baris(c);if(part==='body')this.barisJ(c);for(const g of Array.isArray(g0)?g0:[g0]){if(fc){if(this.skin){const t=this.skin[g.face]||this.skin.find(Boolean);if(t!==t2)tx(2,t2=t)}if(p.u.uWn){const w=this.wn?.[g.fem?1:0];if(w&&w!==t20)tx(20,t20=w);const k=w?1:0;if(k!==uf)gl.uniform1f(p.u.uFace,uf=k)}}else if(hr&&this.rg){const k=g.tx??2;if(this.rg[k]!==t8)tx(8,t8=this.rg[k]);if(this.rn&&this.rn[k]!==t20)tx(20,t20=this.rn[k])}gl.bindVertexArray(g.vao);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,0);st.draw++;st.tri+=g.n/3}}}
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)}
   uni(p,cam,S={}){const gl=this.gl,u=p.u,E=this.env;gl.useProgram(p.p);gl.uniformMatrix4fv(u.uVP,false,cam.vp);if(u.uS0)gl.uniformMatrix4fv(u.uS0,false,this.S0);if(u.uS1)gl.uniformMatrix4fv(u.uS1,false,this.S1);gl.uniform3fv(u.uEye,cam.eye);gl.uniform3fv(u.uSun,E.sun);gl.uniform3fv(u.uSunC,E.sunC);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uLampC,E.lamp);gl.uniform3fv(u.uFogC,E.fogC);gl.uniform3fv(u.uFogS,E.fogS);gl.uniform4f(u.uP,E.fog*(cam.haze||1),this.exp,1/this.sh[1].z,0);if(u.uLamps)gl.uniform4fv(u.uLamps,this.lamps);if(u.uCk){const c=this.cer;gl.uniform4f(u.uCk,1/this.W,1/this.H,c?1:0,0);if(c)gl.uniform4f(u.uCn,c.m[3],c.m[4],c.m[5],c.d)}if(u.uT)gl.uniform4f(u.uT,this.time,E.wind,E.night,0);if(u.uAlpha)gl.uniform1f(u.uAlpha,.10);if(u.uWet){const w=E.wet||NOL;gl.uniform4f(u.uWet,w[0],w[1],w[2],this.time%600)}const b=this.boxR;if(u.uBox0){gl.uniform4f(u.uBox0,b?b[0]:0,b?b[1]:0,b?b[2]:0,b?1:0);gl.uniform4f(u.uBox1,b?b[3]:0,b?b[4]:0,b?b[5]:0,0);gl.uniform3fv(u.uPrb,this.env3?.p||cam.eye)}}
-  statics(S,cam,F,ex,ey,ez,D,st,lo,dari){const gl=this.gl,V=dari?this.vis(...dari):this.vis(ex,ey,ez),near=b=>Math.hypot(Math.max(b[0]-ex,0,ex-b[3]),Math.max(b[2]-ez,0,ez-b[5]));const lim={s:lo?55:260,g0:900,m:lo?0:Math.min(D*1.05,52),f:lo?9:D,f2:lo?9:ey>3?D:D*.5,n:200,a:lo?0:90,k:lo?0:1e4,h:lo||ey<4.2?0:1e4,p:lo?16:78};const px=lo?0:this.ambang(cam),L=[],A=[];/* digambar dari yang dekat: yang tertutup dinding tidak ikut diwarnai lalu ditimpa. Yang jaraknya mirip tetap berurutan di memori supaya bisa digambar sekaligus */for(const c of this.ch){const l=lim[c.cat];if(!l||c.cat==='p'&&!lo&&this.isi?.get(c.k.slice(2))?.siap||V&&c.cat!=='k'&&c.cat!=='h'&&!V(c.i))continue;const d=near(c.bb);if(d>=l||!Gfx.inF(F,c.bb))continue;c.q=px?this.rinci(c,d,px):c.n;c.u=Math.floor(Math.log2(1+d+c.jj)*2)*1e9+c.off;(c.cat==='a'?A:L).push(c)}L.sort(dekat);A.sort(dekat);return[L,A,V]}
+  statics(S,cam,F,ex,ey,ez,D,st,lo,dari){const gl=this.gl,V=dari?this.vis(...dari):this.vis(ex,ey,ez),near=b=>Math.hypot(Math.max(b[0]-ex,0,ex-b[3]),Math.max(b[2]-ez,0,ez-b[5]));const lim={s:lo?55:260,g0:900,m:lo?0:Math.min(D*1.05,52),f:lo?9:D,f2:lo?9:ey>3?D:D*.5,n:200,a:lo?0:90,k:lo?0:1e4,h:lo||ey<4.2?0:1e4,p:lo?16:78};const px=lo?0:this.ambang(cam),L=[],A=[];/* digambar dari yang dekat: yang tertutup dinding tidak ikut diwarnai lalu ditimpa. Yang jaraknya mirip tetap berurutan di memori supaya bisa digambar sekaligus */for(const c of this.ch){const l=lim[c.cat];if(!l||c.cat==='p'&&!lo&&this.isi?.get(c.k.slice(2))?.siap||V&&c.cat!=='k'&&c.cat!=='h'&&!V(c.i))continue;const d=near(c.bb);if(d>=l||!Gfx.inF(F,c.bb))continue;c.q=px?this.rinci(c,d,px):c.n;c.u=Math.floor(Math.log2(1+d+c.jj)*2)*1e9+c.off;(c.cat==='a'?A:L).push(c)}if(!this.uji?.urut){L.sort(dekat);A.sort(dekat)}return[L,A,V]}
   // sudut pandang (radian) setebal ambang rincian; 0 = semua bagian digambar
   ambang(cam){const r=this.kR>1.4?Math.max(.35,this.Q.rn)*this.kR:this.Q.rn*this.kR;return r&&cam.p5?r*2/(cam.p5*this.cv.height*this.dyn):0}
   // banyaknya indeks yang perlu digambar dari jarak d: bagian yang tebalnya di layar di bawah ambang ada di belakang urutan
@@ -476,8 +567,8 @@ export class Gfx{
     if(this.cer)this.pantul(S,cam,st);
     // --- layar utama ---
     const cw=this.cv.width,chh=this.cv.height,k=S.bare?1:this.dyn;this.targets(Math.max(16,Math.round(cw*k/2)*2),Math.max(16,Math.round(chh*k/2)*2));const R=this.rt,W=this.W,H=this.H;gl.bindFramebuffer(gl.FRAMEBUFFER,R.ms?R.ms.f:R.main.f);gl.viewport(0,0,W,H);const fc=S.bare||E.fogC;gl.clearColor(...(this.hdr?fc:fc.map(v=>Math.sqrt(v/(1+v)))),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
-    const[ex,ey,ez]=cam.eye,D=Q.dist*this.kJ;const p=this.pw,U=this.uji||KS;this.uni(p,cam);gl.uniformMatrix4fv(p.u.uM,false,this.I);gl.uniform4f(p.u.uDyn,0,1,0,1);gl.uniform4f(p.u.uTint,1,1,1,1);gl.bindVertexArray(this.wv);let A=[],V=null,PK=[];if(!S.bare){let L;[L,A,V]=this.statics(S,cam,F,ex,ey,ez,D,st);PK=this.isiTampak(F,V,ex,ez,this.ambang(cam));const toko=()=>{if(PK.length&&!U.dunia){gl.vertexAttrib2f(5,1,1);for(const q of PK){gl.bindVertexArray(q.v);this.runs(q.gb,st)}gl.bindVertexArray(this.wv)}},di=PK.some(({bb:b})=>ex>b[0]&&ex<b[3]&&ez>b[2]&&ez<b[5]);/* kamera di dalam toko: isinya menutupi hampir semua layar, jadi digambar lebih dulu */if(di)toko();if(U.polos)this.polos(L,cam,st);else if(!U.dunia)this.runs(L,st);if(!di)toko()}
-    if(!U.benda){const q=this.pwi;this.uni(q,cam);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.wv);this.benda(q,'a','o',st)}
+    const[ex,ey,ez]=cam.eye,D=Q.dist*this.kJ;const p=this.pw,U=this.uji||KS,rg=!Q.nm&&!S.bare&&!U.cahaya&&this.bisaRingan(),duniaP=()=>{if(rg)return this.ringan(0,cam);this.uni(p,cam);gl.uniformMatrix4fv(p.u.uM,false,this.I);gl.uniform4f(p.u.uDyn,0,1,0,1);gl.uniform4f(p.u.uTint,1,1,1,1);return p},pd2=duniaP();gl.bindVertexArray(this.wv);let A=[],V=null,PK=[];if(!S.bare){let L;[L,A,V]=this.statics(S,cam,F,ex,ey,ez,D,st);PK=this.isiTampak(F,V,ex,ez,this.ambang(cam));const toko=()=>{if(PK.length&&!U.dunia){gl.vertexAttrib2f(5,1,1);for(const q of PK){gl.bindVertexArray(q.v);this.runs(q.gb,st)}gl.bindVertexArray(this.wv)}},di=PK.some(({bb:b})=>ex>b[0]&&ex<b[3]&&ez>b[2]&&ez<b[5]);/* kamera di dalam toko: isinya menutupi hampir semua layar, jadi digambar lebih dulu */if(di&&!U.urut)toko();if(U.polos)this.polos(L,cam,st,pd2);else if(!U.dunia)this.runs(L,st);if(!di||U.urut)toko()}
+    if(!U.benda){const q=rg?this.ringan(1,cam):this.pwi;if(!rg)this.uni(q,cam);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.wv);this.benda(q,'a','o',st)}
     let nb=0;for(const c of this.lm)if(c._d<26&&nb<64&&!c.nob){const q=nb++*4;this.ba[q]=c.x;this.ba[q+1]=c.gy??c.y;this.ba[q+2]=c.z;this.ba[q+3]=c.seat?0:.42}
     {const t=st.tri;if(!U.orang)this.charDraw(S,st);st.ch=st.tri-t}
     if(!S.bare){const a2c=this.ms>1,AL=PK.filter(q=>q.al.length);if(A.length||AL.length){const q=this.pa;this.uni(q,cam);gl.uniformMatrix4fv(q.u.uM,false,this.I);gl.uniform4f(q.u.uDyn,0,1,0,1);gl.uniform4f(q.u.uTint,1,1,1,1);gl.disable(gl.CULL_FACE);if(a2c)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.bindVertexArray(this.wv);this.runs(A,st);for(const q of AL){gl.bindVertexArray(q.v);this.runs(q.al,st)}}
@@ -509,7 +600,7 @@ export class Gfx{
     {const q=this.P('dunia',WVS,LIGHT+WFS,PCMI);this.uni(q,C.cam);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.wv);this.benda(q,'a','o',st)}this.charDraw(S,st,C.cam);gl.depthFunc(gl.LEQUAL);this.skyDraw(M4.mul(C.R,cam.inv),this.exp,0);gl.depthFunc(gl.LESS);gl.frontFace(gl.CCW);gl.activeTexture(gl.TEXTURE24);gl.bindTexture(gl.TEXTURE_2D,T.t);this.boxR=bx}
   // ---------- alat ukur (ukur.js) ----------
   // bangunan digambar satu warna tanpa cahaya: yang tersisa hanya ongkos titik dan segitiganya
-  polos(L,cam,st){const gl=this.gl,p=this.P('polos',DVS,'out vec4 o;void main(){o=vec4(.4);}');gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.uVP,false,cam.vp);gl.uniformMatrix4fv(p.u.uM,false,this.I);this.runs(L,st);gl.useProgram(this.pw.p)}
+  polos(L,cam,st,q){const gl=this.gl,p=this.P('polos',DVS,'out vec4 o;void main(){o=vec4(.4);}');gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.uVP,false,cam.vp);gl.uniformMatrix4fv(p.u.uM,false,this.I);this.runs(L,st);gl.useProgram(q.p)}
   // salinan sementara dunia dengan titik yang tersebar seperti di versi 1.0.0 (rentang tiap potongan dicatat rapatkan() di c.a0 dan c.a1)
   sebar(){const gl=this.gl,v0=this.wv,A=[];gl.bindVertexArray(v0);const ib=gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING),I=new Uint32Array(gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE)/4);gl.getBufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,I);for(let i=0;i<6;i++){const b=gl.getVertexAttrib(i,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);gl.bindBuffer(gl.ARRAY_BUFFER,b);const d=new Uint32Array(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4);gl.getBufferSubData(gl.ARRAY_BUFFER,0,d);A.push(d)}gl.bindVertexArray(null);
     const N=A[1].length,K=new Float64Array(N);for(const c of[...this.ch,...Object.values(this.dm)]){const o=c.off/4;let lo=4e9,hi=0;for(let i=o;i<o+c.n;i++){const v=I[i];if(v<lo)lo=v;if(v>hi)hi=v}const u=hi-lo+1,a=c.a0,w=(c.a1-a)/u;for(let v=lo;v<=hi;v++)K[v]=Math.floor(a+(v-lo)*w)*2097152+v}K.sort();const P=new Uint32Array(N);for(let i=0;i<N;i++)P[K[i]%2097152]=i;for(let i=0;i<I.length;i++)I[i]=P[I[i]];
@@ -530,7 +621,7 @@ export class Gfx{
     if(ao){const n=cam.near||.09,f=cam.far||900,K=[n*f/(f-n),f/(f-n),1/cam.p0,1/cam.p5];tx(14,R.main.dt);let p=this.P('ao',QV,AOF,{SMP:Q.ssao>1?12:7});gl.useProgram(p.p);gl.uniform4f(p.u.uK,...K);gl.uniform2f(p.u.uPx,1/ao[0].w,1/ao[0].h);go(p,ao[0]);p=this.P('aob',QV,ABF);gl.useProgram(p.p);tx(11,ao[0].t);gl.uniform4f(p.u.uK,...K);gl.uniform2f(p.u.uPx,1/ao[0].w,1/ao[0].h);go(p,ao[1])}
     if(R.bl){const p=this.P('blurT',QV,BDF);gl.useProgram(p.p);let src=R.main,w=W,h=H;R.bl.forEach((b,i)=>{tx(11,src.t);gl.uniform2f(p.u.uPx,i?1/w:2/w,i?1/h:2/h);gl.uniform1f(p.u.uTh,i?0:1.15);go(p,b);src=b;w=b.w;h=b.h});const q=this.P('blurN',QV,BUF);gl.useProgram(q.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=R.bl.length-1;i>0;i--){tx(11,R.bl[i].t);gl.uniform2f(q.u.uPx,1/R.bl[i].w,1/R.bl[i].h);go(q,R.bl[i-1])}gl.disable(gl.BLEND)}
     const df=S.dof&&Q.dof?S.dof:null,KK=df&&(()=>{const n=cam.near||.09,f=cam.far||900;return[n*f/(f-n),f/(f-n),1/cam.p0,1/cam.p5]})();if(df){if(!R.df)R.df=this.fbo(W>>1,H>>1);const p=this.P('dof',QV,DFF,{SMP:Q.dof});gl.useProgram(p.p);tx(14,R.main.dt);tx(11,R.main.t);gl.uniform4f(p.u.uK,...KK);gl.uniform4f(p.u.uF,df.f,df.k??1.05,H*.030*(df.r??1),df.m??.10);gl.uniform2f(p.u.uPx,1/W,1/H);go(p,R.df)}
-    const L=this.look,p=this.P('akhir',QV,FIN,{AO:+!!ao,BLOOM:+!!R.bl,SHARP:+(Q.nm>0),DOF:+!!df});gl.useProgram(p.p);if(df){tx(14,R.main.dt);tx(15,R.df.t);gl.uniform4f(p.u.uK,...KK);gl.uniform4f(p.u.uF,df.f,df.k??1.05,0,df.m??.10)}tx(11,R.main.t);if(ao)tx(12,ao[1].t);if(R.bl)tx(13,R.bl[0].t);gl.uniform4f(p.u.uG,L.sat,L.bloom,S.bare?0:L.vig,L.tone);gl.uniform3fv(p.u.uTn,S.bare?[1,1,1]:L.tint);gl.uniform2f(p.u.uPx,1/W,1/H);go(p,null);gl.enable(gl.DEPTH_TEST);tx(11,null);tx(14,null)}
+    const L=this.look,p=Q.nm||R.bl||ao||df||this.uji?.akhir||!this.bisaRingan()?this.P('akhir',QV,FIN,{AO:+!!ao,BLOOM:+!!R.bl,SHARP:+(Q.nm>0),DOF:+!!df}):this.P('akhirR',QV,FNR);gl.useProgram(p.p);if(df){tx(14,R.main.dt);tx(15,R.df.t);gl.uniform4f(p.u.uK,...KK);gl.uniform4f(p.u.uF,df.f,df.k??1.05,0,df.m??.10)}tx(11,R.main.t);if(ao)tx(12,ao[1].t);if(R.bl)tx(13,R.bl[0].t);gl.uniform4f(p.u.uG,L.sat,L.bloom,S.bare?0:L.vig,L.tone);gl.uniform3fv(p.u.uTn,S.bare?[1,1,1]:L.tint);if(p.u.uPx)gl.uniform2f(p.u.uPx,1/W,1/H);go(p,null);gl.enable(gl.DEPTH_TEST);tx(11,null);tx(14,null)}
   runs(L,st){const gl=this.gl,C=this.mc,O=this.mo;let k=0,o=-1,n=0;const buang=()=>{if(!k)return;if(this.md&&k>1){this.md.multiDrawElementsWEBGL(gl.TRIANGLES,C,0,gl.UNSIGNED_INT,O,0,k);st.draw++}else for(let i=0;i<k;i++){gl.drawElements(gl.TRIANGLES,C[i],gl.UNSIGNED_INT,O[i]);st.draw++}k=0};for(const c of L){const m=c.q??c.n;if(!m)continue;if(c.off===o+n*4)n+=m;else{if(n){C[k]=n;O[k++]=o;st.tri+=n/3;if(k>1000)buang()}o=c.off;n=m}}if(n){C[k]=n;O[k++]=o;st.tri+=n/3}buang()}
 }
 // ---------- waktu -> matahari, langit, kabut, grading ----------

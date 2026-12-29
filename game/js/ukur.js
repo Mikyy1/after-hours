@@ -4,20 +4,22 @@
 import {Game} from './game.js';import {TANGGA} from './laju.js';import {Au} from './audio.js';import {kepala} from './rekam.js';
 const ko=v=>v.toFixed(1).replace('.',','),tidur=ms=>new Promise(r=>setTimeout(r,ms)),bingkai=()=>new Promise(requestAnimationFrame),L0=TANGGA[0];
 // [nama, yang dimatikan atau diubah, target gambarnya harus dibuat ulang?]
-const BAGIAN=[['Tanpa bangunan dan jalan',x=>x.uji.dunia=1],['Tanpa orang',x=>x.uji.orang=1],['Tanpa kendaraan, pintu, dan benda',x=>x.uji.benda=1],['Tanpa daun dan rumput',x=>x.uji.daun=1],['Tanpa langit',x=>x.uji.langit=1],['Tanpa bayangan orang dan benda',x=>x.kB=0],['Bangunan polos tanpa cahaya dan tekstur',x=>x.uji.polos=1],['Semua yang tertutup tembok ikut digambar',x=>x.pvs=null],['Ketajaman separuh (0,5)',x=>x.dyn=.5],['Ketajaman 0,7',x=>x.dyn=.7]];
+const BAGIAN=[['Tanpa bangunan dan jalan',x=>x.uji.dunia=1],['Tanpa orang',x=>x.uji.orang=1],['Tanpa kendaraan, pintu, dan benda',x=>x.uji.benda=1],['Tanpa daun dan rumput',x=>x.uji.daun=1],['Tanpa langit',x=>x.uji.langit=1],['Tanpa bayangan orang dan benda',x=>x.kB=0],['Bangunan polos tanpa cahaya dan tekstur',x=>x.uji.polos=1],['Bangunan polos, ketajaman separuh',x=>{x.uji.polos=1;x.dyn=.5}],['Semua yang tertutup tembok ikut digambar',x=>x.pvs=null],['Ketajaman separuh (0,5)',x=>x.dyn=.5],['Ketajaman 0,7',x=>x.dyn=.7]];
+// pembanding untuk perubahan terakhir, supaya terbukti di HP ini membantu atau tidak. Di Low ada dua program gambar ringan; urutan dari dekat berlaku di semua kualitas
+const BANDING=Q=>[!Q.nm&&['Cahaya bangunan versi 1.0.4',x=>x.uji.cahaya=1],!Q.nm&&['Warna akhir versi 1.0.4',x=>x.uji.akhir=1],['Urutan gambar versi 1.0.3',x=>x.uji.urut=1]].filter(Boolean);
 // efek yang hanya ada di Medium, High, dan Ultra
 const EFEK=Q=>[Q.ssao&&['Tanpa bayangan sudut (SSAO)',x=>x.kA=0],Q.msaa>1&&['Tanpa penghalus tepi',x=>x.Q={...x.Q,msaa:0},1],Q.ssao&&Q.msaa>1&&['Tanpa SSAO dan penghalus tepi',x=>{x.kA=0;x.Q={...x.Q,msaa:0}},1],Q.bloom&&['Tanpa pendar cahaya (bloom)',x=>x.Q={...x.Q,bloom:0},1]].filter(Boolean);
 Object.assign(Game.prototype,{
   async ukurBagian(){const G=this,x=G.gfx,gl=x.gl,L=G.laju;if(!G.playing||G.busy||L.beku)return;if(L.rk)L.rk.lepas();
-    const daftar=[...EFEK(x.Q),...BAGIAN],tg=L.tg||TANGGA,TK=[0,1,2,3,5,7];
+    const daftar=[...EFEK(x.Q),...BANDING(x.Q),...BAGIAN],tg=L.tg||TANGGA,TK=[0,1,2,3,5,7];
     const el=document.createElement('div');el.className='rkm';document.querySelector('#stage').append(el);const total=daftar.length+TK.length+5;let ke=0;const maju=async t=>{el.textContent=`Mengukur ${++ke} dari ${total}: ${t}`;await bingkai();await bingkai()};
-    G.lock++;L.beku=1;const n0=L.n,lv0=L.lv,B=[],px=new Uint8Array(4);let sebar=null;const pulih=ulang=>{x.uji=null;x.Q=Q0;x.pvs=pv0;x.wv=wv0;x.tangga(L0);if(ulang)x.buangRT()},Q0=x.Q,pv0=x.pvs,wv0=x.wv;
+    G.lock++;L.beku=1;const n0=L.n,lv0=L.lv,B=[],px=new Uint8Array(4);let sebar=null,lambat=0;/* mesin uji tanpa GPU: cukup satu gambar per ukuran */const pulih=ulang=>{x.uji=null;x.Q=Q0;x.pvs=pv0;x.wv=wv0;x.tangga(L0);if(ulang)x.buangRT()},Q0=x.Q,pv0=x.pvs,wv0=x.wv;
     try{
       // satu keadaan dunia yang dibekukan, dipakai untuk semua putaran
       x.tangga(L0);let S0=null;const asli=x.render;x.render=S=>{S0=S};try{G.draw()}finally{delete x.render;x.render=asli}
       const S={...S0,cam:{...S0.cam,snap:0}},baca=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};
-      const putar=async(f,ulang)=>{x.uji={};f?.(x);if(ulang)x.buangRT();for(let i=0;i<(f?3:2);i++)x.render(S);baca();let t=performance.now();x.render(S);baca();const satu=performance.now()-t,k=Math.max(2,Math.min(24,Math.round(240/satu)));await tidur(20);t=performance.now();for(let i=0;i<k;i++)x.render(S);baca();const ms=(performance.now()-t)/k,s={...x.stats};pulih(ulang);return{ms,s}};
-      await maju('semua');await putar();const a=await putar(),D=[a.ms];let lalu=a.ms;const H=[];
+      const putar=async(f,ulang)=>{x.uji={};f?.(x);if(ulang)x.buangRT();for(let i=0;i<(lambat?1:f?3:2);i++)x.render(S);baca();let t=performance.now();x.render(S);baca();const satu=performance.now()-t,k=lambat?1:Math.max(2,Math.min(24,Math.round(240/satu)));await tidur(20);t=performance.now();for(let i=0;i<k;i++)x.render(S);baca();const ms=(performance.now()-t)/k,s={...x.stats};pulih(ulang);return{ms,s}};
+      await maju('semua');await putar();const a=await putar(),D=[a.ms];lambat=a.ms>200;let lalu=a.ms;const H=[];
       const banding=async(nm,f,ulang)=>{await maju(nm.toLowerCase());const r=await putar(f,ulang),b=await putar();D.push(b.ms);H.push([nm,r.ms,(lalu+b.ms)/2-r.ms]);lalu=b.ms};
       for(const[nm,f,ulang]of daftar)await banding(nm,f,ulang);
       // susunan titik seperti di versi 1.0.0, dibuat sementara: pembanding untuk perbaikan di 1.0.1
